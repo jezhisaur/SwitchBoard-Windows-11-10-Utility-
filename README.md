@@ -12,17 +12,17 @@ See which processes are using the most memory, check CPU and GPU readings, revie
 
 ## Download and install
 
-Switchboard **v2.3.15** targets **Windows 10 22H2 and Windows 11 on x64** desktops and laptops. Both builds require administrator approval.
+Switchboard **v2.3.16** targets **Windows 10 22H2 and Windows 11 on x64** desktops and laptops. Both builds require administrator approval.
 
-Open [Releases](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases), find v2.3.15 and expand **Assets**.
+Open [Releases](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases), find v2.3.16 and expand **Assets**.
 
 | Download | Choose this if… |
 | --- | --- |
-| `Switchboard-Setup-2.3.15.exe` | You want the installer, Start menu entry and desktop shortcut. |
-| `Switchboard-2.3.15-portable.exe` | You want to run Switchboard without installing it. Settings and history still use your Windows profile. |
+| `Switchboard-Setup-2.3.16.exe` | You want the installer, Start menu entry and desktop shortcut. |
+| `Switchboard-2.3.16-portable.exe` | You want to run Switchboard without installing it. Settings and history still use your Windows profile. |
 
 > [!IMPORTANT]
-> The v2.3.15 builds are unsigned, so Windows SmartScreen may show a warning. Download the executable from this repository’s Releases page. RAMMap downloads separately from Microsoft on first launch.
+> The v2.3.16 builds are unsigned, so Windows SmartScreen may show a warning. Download the executable from this repository’s Releases page. RAMMap downloads separately from Microsoft on first launch.
 
 ### First run
 
@@ -35,6 +35,7 @@ Open [Releases](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/
 
 | Version | Highlights |
 | --- | --- |
+| **2.3.16** | Improved AMD and Intel GPU readings, added Windows engine load as a fallback and separated shared graphics memory from VRAM. |
 | **2.3.15** | Centred Settings switches, updated the release label and expanded CPU temperature and clock detection on laptops. |
 | **2.3.14** | Check for Switchboard updates in Settings or automatically at startup. |
 | **2.3.13** | Both builds fetch RAMMap from Microsoft when needed. Retry a failed download in Settings. |
@@ -83,7 +84,9 @@ Choose **Standard**, **Light**, **Dark** or **Acrylic**. Drag a confirmation, RA
 
 Native Acrylic blur requires Windows 11 22H2 or later with transparency effects enabled. Older builds use a solid backdrop. Some Windows shortcuts depend on the Windows edition and installed components.
 
-Switchboard uses LibreHardwareMonitor and NVIDIA NVML where available, with Windows CIM and `nvidia-smi` fallbacks. You don’t need HWiNFO. If a driver does not expose a reading, the adapter can still appear by name.
+Switchboard detects each GPU automatically. It uses NVIDIA NVML, AMD ADL and Intel IGCL where supported, with AMD and Intel readings provided through LibreHardwareMonitor. You don’t need HWiNFO.
+
+When overall GPU load is unavailable, Switchboard can show the busiest Windows Direct3D engine reported by LibreHardwareMonitor. Shared system memory is labelled separately from dedicated VRAM. Hover over the memory reading to see available details. Windows CIM and `nvidia-smi` provide additional fallbacks. Some drivers expose only the adapter name or a subset of readings.
 
 ## Performance
 

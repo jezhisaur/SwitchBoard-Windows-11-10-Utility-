@@ -171,12 +171,15 @@ const HardwareTiles = memo(function HardwareTiles(): JSX.Element {
 })
 
 function GpuTile({ gpu, index }: { gpu: HardwareTelemetry['gpus'][number]; index: number }): JSX.Element {
-  const vram =
-    gpu.memoryUsedMb !== null && gpu.memoryTotalMb !== null
-      ? `${formatMemory(gpu.memoryUsedMb)} / ${formatMemory(gpu.memoryTotalMb)} VRAM`
-      : gpu.memoryUsedMb !== null
-        ? `${formatMemory(gpu.memoryUsedMb)} VRAM`
-        : 'VRAM unavailable'
+  const shared = gpu.sharedMemoryUsedMb == null ? '' : `${formatMemory(gpu.sharedMemoryUsedMb)} shared`
+  const dedicated = gpu.memoryUsedMb === null ? '' : gpu.memoryTotalMb !== null
+    ? `${formatMemory(gpu.memoryUsedMb)} / ${formatMemory(gpu.memoryTotalMb)} VRAM`
+    : `${formatMemory(gpu.memoryUsedMb)} VRAM`
+  const memory = (gpu.memoryTotalMb ? dedicated : shared) || dedicated || shared || 'VRAM unavailable'
+  const memoryDetails = [
+    dedicated, shared,
+    gpu.sharedMemoryLimitMb ? `${formatMemory(gpu.sharedMemoryLimitMb)} shared limit` : ''
+  ].filter(Boolean).join(' · ')
   const clocks = [
     gpu.coreClockMhz ? `${formatClockSpeed(gpu.coreClockMhz)} core` : null,
     gpu.memoryClockMhz ? `${formatClockSpeed(gpu.memoryClockMhz)} memory` : null
@@ -206,8 +209,8 @@ function GpuTile({ gpu, index }: { gpu: HardwareTelemetry['gpus'][number]; index
       <p className="mt-1 truncate text-[9.5px] text-faint" title={clocks}>
         {clocks || 'Clock unavailable'}
       </p>
-      <p className="mt-0.5 truncate text-[9.5px] text-faint" title={vram}>
-        {vram}
+      <p className="mt-0.5 truncate text-[9.5px] text-faint" title={memoryDetails || memory}>
+        {memory}
       </p>
     </div>
   )

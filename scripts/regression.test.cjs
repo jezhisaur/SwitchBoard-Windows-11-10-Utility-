@@ -550,6 +550,12 @@ test('identify graphics by PCI vendor and keep hybrid sensor readings separate',
   app.isPackaged = true
   const intel = {name:'Intel Iris Xe', temperatureC: null}
   const nvidia = {name:'NVIDIA GeForce RTX 3060 Ti', temperatureC: 55}
+  const amd = {name:'AMD Radeon RX 7800 XT', utilizationPercent: 23}
+  const integrated = {...intel, sharedMemoryUsedMb: 490, utilizationPercent: 0}
+  const hybrid = mergeGpus([integrated, amd], [nvidia])
+  assert.deepEqual(withAdapters(hybrid, [
+    {name: amd.name, vendor:'amd'}, {name: intel.name, vendor:'intel'}, {name:nvidia.name, vendor:'nvidia'}
+  ]), [integrated, amd, nvidia])
   const cards = mergeGpus([intel, {name:'GeForce RTX 3060'}], [nvidia])
   assert.deepEqual(cards, [intel, {name:'GeForce RTX 3060'}, nvidia])
   assert.equal(mergeGpus([{name:'GeForce RTX 3060 Ti'}], [nvidia])[0].temperatureC, 55)
@@ -795,6 +801,61 @@ test('CPU sensor selection supports hybrid cores, effective clocks, package and 
       }
     }`)
   execFileSync(compiler, ['/nologo', '/out:' + exe, resolve('tools/sensors/CpuReadings.cs'), file], { windowsHide: true })
+  execFileSync(exe, { windowsHide: true })
+})
+
+test('GPU sensors separate AMD, Intel Arc and integrated graphics readings', { skip: process.platform !== 'win32' }, async () => {
+  const { execFileSync } = require('node:child_process')
+  const compiler = join(process.env.SystemRoot, 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe')
+  const file = path('gpu-test.cs')
+  const exe = path('gpu-test.exe')
+  await io.writeFile(file, `
+    using System;
+    class Check {
+      static void Main() {
+        var igpu = new GpuReadings();
+        igpu.AddLoad("D3D 3D", 46);
+        igpu.AddLoad("D3D Video Decode", 68);
+        igpu.AddLoad("D3D Copy", 2);
+        igpu.AddLoad("GPU Memory", 99);
+        igpu.AddLoad("GPU Core", float.NaN);
+        igpu.AddMemory("D3D Shared Memory Used", 490);
+        igpu.AddMemory("D3D Shared Memory Total", 8192);
+        igpu.AddMemory("D3D Dedicated Memory Total", 0);
+        igpu.AddClock("GPU Core", 1250);
+        if (igpu.Load != 68 || igpu.CoreClock != 1250 || igpu.MemoryTotal != null ||
+            igpu.SharedUsed != 490 || igpu.SharedLimit != 8192 || igpu.MemoryUsed != null) throw new Exception("Intel integrated");
+
+        var amd = new GpuReadings();
+        amd.AddTemperature("GPU Memory", 84);
+        amd.AddTemperature("GPU Hot Spot", 88);
+        amd.AddTemperature("GPU Core", -1);
+        amd.AddLoad("GPU Memory", 92);
+        amd.AddLoad("GPU Core", 101);
+        if (amd.Temperature != null || amd.Load != null) throw new Exception("Invalid core data");
+        amd.AddTemperature("GPU Core", 61);
+        amd.AddClock("GPU Memory", 2050);
+        amd.AddClock("GPU SoC", 760);
+        amd.AddLoad("GPU Core", 0);
+        amd.AddLoad("D3D 3D", 72);
+        amd.AddMemory("D3D Dedicated Memory Used", 700);
+        amd.AddMemory("D3D Dedicated Memory Total", 7900);
+        if (amd.Load != 0 || amd.MemoryUsed != 700 || amd.MemoryTotal != 7900 || amd.SharedUsed != null ||
+            amd.Temperature != 61 || amd.MemoryClock != 2050 || amd.CoreClock != null) throw new Exception("AMD fallback");
+        amd.AddMemory("GPU Memory Used", 730);
+        amd.AddMemory("GPU Memory Total", 8192);
+        amd.AddMemory("D3D Dedicated Memory Used", 750);
+        if (amd.MemoryUsed != 730 || amd.MemoryTotal != 8192) throw new Exception("Driver priority");
+
+        var arc = new GpuReadings();
+        arc.AddLoad("GPU Render/Compute", 51);
+        arc.AddLoad("GPU Media", 65);
+        if (arc.Load != 65) throw new Exception("Arc engines");
+        arc.AddLoad("GPU Core", 32);
+        if (arc.Load != 32) throw new Exception("Arc global");
+      }
+    }`)
+  execFileSync(compiler, ['/nologo', '/out:' + exe, resolve('tools/sensors/GpuReadings.cs'), file], { windowsHide: true })
   execFileSync(exe, { windowsHide: true })
 })
 

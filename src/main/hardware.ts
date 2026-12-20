@@ -108,7 +108,9 @@ function normalizeGpu(value: Partial<GpuTelemetry>): GpuTelemetry {
     memoryClockMhz: positive(value.memoryClockMhz),
     utilizationPercent: nonNegative(value.utilizationPercent),
     memoryUsedMb: nonNegative(value.memoryUsedMb),
-    memoryTotalMb: positive(value.memoryTotalMb)
+    memoryTotalMb: positive(value.memoryTotalMb),
+    sharedMemoryUsedMb: nonNegative(value.sharedMemoryUsedMb),
+    sharedMemoryLimitMb: positive(value.sharedMemoryLimitMb)
   }
 }
 
@@ -276,6 +278,7 @@ export function mergeGpus(primary: GpuTelemetry[], nvidia: GpuTelemetry[]): GpuT
     used.add(resolvedIndex)
     const match = nvidia[resolvedIndex]
     return {
+      ...gpu,
       name: gpu.name || match.name,
       temperatureC: gpu.temperatureC ?? match.temperatureC,
       coreClockMhz: gpu.coreClockMhz ?? match.coreClockMhz,

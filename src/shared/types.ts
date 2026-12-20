@@ -224,6 +224,8 @@ export interface GpuTelemetry {
   utilizationPercent: number | null
   memoryUsedMb: number | null
   memoryTotalMb: number | null
+  sharedMemoryUsedMb?: number | null
+  sharedMemoryLimitMb?: number | null
 }
 
 export interface HardwareTelemetry {

@@ -68,12 +68,7 @@ internal static class Program
     {
         public IHardware Hardware;
         public string NameJson;
-        public ISensor Temperature;
-        public ISensor CoreClock;
-        public ISensor MemoryClock;
-        public ISensor Load;
-        public ISensor MemoryUsed;
-        public ISensor MemoryTotal;
+        public GpuReadings Readings;
     }
 
     private static readonly StringBuilder Builder = new StringBuilder(768);
@@ -213,30 +208,27 @@ internal static class Program
         foreach (var child in hardware.SubHardware) ReadCpu(child, ref readings, ref load);
     }
 
-    private static void ResolveGpuSensors(GpuSensorSet set)
+    private static void RefreshGpu(GpuSensorSet gpu)
     {
-        set.Temperature = set.Hardware.Sensors
-            .Where(sensor => sensor.SensorType == SensorType.Temperature)
-            .OrderByDescending(sensor =>
-                sensor.Name.IndexOf("GPU Core", StringComparison.OrdinalIgnoreCase) >= 0)
-            .FirstOrDefault();
-        set.CoreClock = set.Hardware.Sensors.FirstOrDefault(sensor =>
-            sensor.SensorType == SensorType.Clock &&
-            sensor.Name.IndexOf("GPU Core", StringComparison.OrdinalIgnoreCase) >= 0);
-        set.MemoryClock = set.Hardware.Sensors.FirstOrDefault(sensor =>
-            sensor.SensorType == SensorType.Clock &&
-            sensor.Name.IndexOf("GPU Memory", StringComparison.OrdinalIgnoreCase) >= 0);
-        set.Load = set.Hardware.Sensors.FirstOrDefault(sensor =>
-            sensor.SensorType == SensorType.Load &&
-            sensor.Name.IndexOf("GPU Core", StringComparison.OrdinalIgnoreCase) >= 0);
-        set.MemoryUsed = set.Hardware.Sensors.FirstOrDefault(sensor =>
-            sensor.SensorType == SensorType.SmallData &&
-            (sensor.Name.IndexOf("GPU Memory Used", StringComparison.OrdinalIgnoreCase) >= 0 ||
-             sensor.Name.IndexOf("D3D Dedicated Memory Used", StringComparison.OrdinalIgnoreCase) >= 0 ||
-             sensor.Name.IndexOf("GPU Memory Allocated", StringComparison.OrdinalIgnoreCase) >= 0));
-        set.MemoryTotal = set.Hardware.Sensors.FirstOrDefault(sensor =>
-            sensor.SensorType == SensorType.SmallData &&
-            sensor.Name.IndexOf("GPU Memory Total", StringComparison.OrdinalIgnoreCase) >= 0);
+        var data = new GpuReadings();
+        try
+        {
+            gpu.Hardware.Update();
+            foreach (var sensor in gpu.Hardware.Sensors)
+            {
+                var value = sensor.Value;
+                if (!value.HasValue) continue;
+                switch (sensor.SensorType)
+                {
+                    case SensorType.Temperature: data.AddTemperature(sensor.Name, value.Value); break;
+                    case SensorType.Clock: data.AddClock(sensor.Name, value.Value); break;
+                    case SensorType.Load: data.AddLoad(sensor.Name, value.Value); break;
+                    case SensorType.SmallData: data.AddMemory(sensor.Name, value.Value); break;
+                }
+            }
+        }
+        catch (Exception) { /* Keep this adapter in the rotation for the next sample. */ }
+        gpu.Readings = data;
     }
 
     private static void BuildLhmGpuList()
@@ -248,13 +240,12 @@ internal static class Program
             if (!IsGpu(hardware.HardwareType)) continue;
             if (_nvmlReady && hardware.HardwareType == HardwareType.GpuNvidia) continue;
 
-            try { hardware.Update(); } catch (Exception) { continue; }
             var set = new GpuSensorSet
             {
                 Hardware = hardware,
                 NameJson = Json(hardware.Name)
             };
-            ResolveGpuSensors(set);
+            RefreshGpu(set);
             LhmGpus.Add(set);
         }
     }
@@ -280,7 +271,9 @@ internal static class Program
         float? load,
         float? memoryUsed,
         float? memoryTotal,
-        ref bool first)
+        ref bool first,
+        float? sharedUsed = null,
+        float? sharedLimit = null)
     {
         if (!first) builder.Append(',');
         first = false;
@@ -291,6 +284,8 @@ internal static class Program
         builder.Append(",\"utilizationPercent\":").Append(Number(load, "0"));
         builder.Append(",\"memoryUsedMb\":").Append(Number(memoryUsed, "0"));
         builder.Append(",\"memoryTotalMb\":").Append(Number(memoryTotal, "0"));
+        if (sharedUsed.HasValue) builder.Append(",\"sharedMemoryUsedMb\":").Append(Number(sharedUsed, "0"));
+        if (sharedLimit.HasValue) builder.Append(",\"sharedMemoryLimitMb\":").Append(Number(sharedLimit, "0"));
         builder.Append('}');
     }
 
@@ -339,16 +334,9 @@ internal static class Program
 
     private static void AppendLhmGpu(GpuSensorSet gpu, ref bool first)
     {
-        AppendGpu(
-            Builder,
-            gpu.NameJson,
-            gpu.Temperature?.Value,
-            gpu.CoreClock?.Value,
-            gpu.MemoryClock?.Value,
-            gpu.Load?.Value,
-            gpu.MemoryUsed?.Value,
-            gpu.MemoryTotal?.Value,
-            ref first);
+        var data = gpu.Readings;
+        AppendGpu(Builder, gpu.NameJson, data.Temperature, data.CoreClock, data.MemoryClock,
+            data.Load, data.MemoryUsed, data.MemoryTotal, ref first, data.SharedUsed, data.SharedLimit);
     }
 
     private static string ReadSample()
@@ -385,16 +373,7 @@ internal static class Program
         if (LhmGpus.Count > 0)
         {
             var active = LhmGpus[_lhmGpuRotation % LhmGpus.Count];
-            try { active.Hardware.Update(); } catch (Exception) { /* Retry next sample. */ }
-            if (active.Temperature == null ||
-                active.CoreClock == null ||
-                active.MemoryClock == null ||
-                active.Load == null ||
-                active.MemoryUsed == null ||
-                active.MemoryTotal == null)
-            {
-                ResolveGpuSensors(active);
-            }
+            RefreshGpu(active);
             _lhmGpuRotation++;
 
             foreach (var gpu in LhmGpus)
