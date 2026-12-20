@@ -233,7 +233,20 @@ See [third-party notices](resources/sensors/THIRD-PARTY-NOTICES.txt) for library
 
 Run `npm run dist` to create the NSIS installer and portable executable in `dist/`. For an official release, review both executables, then run `./scripts/sign-release.ps1` from PowerShell on the trusted release machine. Attach both executables and the matching `Switchboard-<version>-signatures.json` file without renaming them. Verify all three assets before marking the release as latest. Generated builds stay out of source control.
 
-The release signing script uses a non-exportable Windows user key. Keep access to the signing account and plan a signed key transition before retiring the machine. A source build does not require the private key. Fork maintainers must use their own release endpoint and key.
+### Release key recovery
+
+Use **PowerShell 7.4 or newer on Windows** for the signing scripts. Running the app and building from source do not require any private key. Forks need their own update endpoint and signing identity.
+
+The signing key on this PC is protected by Windows DPAPI for the current Windows user. Protect that account. An encrypted PKCS#8 backup lets you recover on another Windows PC. Keep two offline copies, store the password separately and never commit a recovery folder.
+
+- Run `./scripts/backup-signing-key.ps1` to create a password-protected **Switchboard Recovery** folder in Documents. Choose a unique passphrase of at least 11 characters. Use `-Destination 'E:\Switchboard Recovery'` to choose a new folder. Existing folders are never overwritten.
+- On a replacement PC, open a trusted checkout with the matching public key in PowerShell 7. Run `./scripts/restore-signing-key.ps1`, select the encrypted private PEM on the USB drive and enter the password in the local window. Recovery verifies the public key and a test signature before writing to the Windows profile.
+- Run `./scripts/verify-signing-key.ps1` and compare the fingerprint to your saved copy. To verify the USB backup without installing it, use `./scripts/verify-signing-key.ps1 -BackupPath 'E:\Switchboard Recovery\Switchboard-Private-Key.pem'`.
+- Disconnect the drive and sign reviewed builds as usual. If you lose every working key and cannot unlock a backup, existing clients will need a manual upgrade to trust a new key.
+
+Run `./scripts/test-signing-recovery.ps1` to exercise backup, restore and rejection cases with a temporary test identity.
+
+### Windows publisher certificate
 
 For Windows Authenticode signing, provide a trusted Authenticode certificate through electron-builder’s `CSC_LINK` and `CSC_KEY_PASSWORD` environment variables. Keep the certificate and password out of the repository. For example, with the password already supplied by your build environment, run the following in PowerShell.
 

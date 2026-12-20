@@ -20,3 +20,5 @@ desktop.ini
 *.pem
 RAMMap*.exe
 RAMMap*.zip
+*.dpapi
+Switchboard Recovery/

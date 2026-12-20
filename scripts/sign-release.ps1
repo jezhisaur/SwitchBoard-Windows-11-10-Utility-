@@ -1,29 +1,8 @@
 # Only run on a trusted release machine after reviewing the packaged files.
-param([switch]$Initialize)
-$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\signing-key.ps1"
 Set-Location (Split-Path $PSScriptRoot)
-$keyName = 'Switchboard.Release.v1'
-$pinPath = 'src/main/updateKey.ts'
-if ($Initialize) {
-    if (Test-Path -LiteralPath $pinPath) { throw 'A public key is already pinned.' }
-    if (![System.Security.Cryptography.CngKey]::Exists($keyName)) {
-        $options = [System.Security.Cryptography.CngKeyCreationParameters]::new()
-        $options.KeyUsage = [System.Security.Cryptography.CngKeyUsages]::Signing
-        $options.Parameters.Add([System.Security.Cryptography.CngProperty]::new('Length', [BitConverter]::GetBytes(3072), 0))
-        [System.Security.Cryptography.CngKey]::Create([System.Security.Cryptography.CngAlgorithm]::Rsa, $keyName, $options).Dispose()
-    }
-}
-$key = [System.Security.Cryptography.CngKey]::Open($keyName)
-$rsa = [System.Security.Cryptography.RSACng]::new($key)
+$rsa = Open-SwitchboardKey
 try {
-    if ($rsa.KeySize -ne 3072) { throw 'Unexpected key size' }
-    $modulus = [Convert]::ToBase64String($rsa.ExportParameters($false).Modulus).TrimEnd('=').Replace('+','-').Replace('/','_')
-    $pin = "export const releaseModulus = '$modulus'"
-    if ($Initialize) {
-        Set-Content -LiteralPath $pinPath -Value $pin -Encoding ascii
-        return
-    }
-    if ((Get-Content -LiteralPath $pinPath -Raw).Trim() -cne $pin) { throw 'Wrong release key' }
     $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
     if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid release version' }
     $signatures = [ordered]@{}
@@ -38,5 +17,4 @@ try {
     $signatures | ConvertTo-Json | Set-Content -LiteralPath "dist\Switchboard-$version-signatures.json" -Encoding ascii
 } finally {
     $rsa.Dispose()
-    $key.Dispose()
 }
