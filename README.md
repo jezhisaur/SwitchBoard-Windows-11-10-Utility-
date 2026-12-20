@@ -116,7 +116,7 @@ Starting with v2.3.14, Switchboard checks the latest stable GitHub release once 
 
 Switchboard asks before downloading to a new folder in Downloads. It checks the file size, SHA-256 checksum supplied by GitHub and Windows product version. These checks rely on the GitHub account and release remaining secure. The builds are unsigned.
 
-- **Installed** — Finish any running tasks, then choose **Close and install** to launch Setup. Keep your existing installation location. Choose **Later** to keep the installer for another time.
+- **Installed** — Finish any running tasks, then choose **Close and install** to launch Setup. Keep your existing installation location. After a successful in-app upgrade, Setup removes its downloaded installer and the folder if empty. Choose **Later** to keep the installer for another time.
 - **Portable** — Close the old copy and open the downloaded executable. The original file stays in place.
 
 ## RAMMap and updates

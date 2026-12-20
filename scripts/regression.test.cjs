@@ -797,3 +797,48 @@ test('CPU sensor selection supports hybrid cores, effective clocks, package and 
   execFileSync(compiler, ['/nologo', '/out:' + exe, resolve('tools/sensors/CpuReadings.cs'), file], { windowsHide: true })
   execFileSync(exe, { windowsHide: true })
 })
+
+test('updater cleanup removes only the matching installer and empty download folder', { skip: process.platform !== 'win32' }, async () => {
+  const { execFileSync, spawnSync } = require('node:child_process')
+  const compiler = join(process.env.SystemRoot, 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe')
+  const driver = path('cleanup-test.cs')
+  const helper = path('cleanup-test.exe')
+  await io.writeFile(driver, `
+    using System.Reflection;
+    [assembly: AssemblyProduct("Switchboard")]
+    [assembly: AssemblyInformationalVersion("2.3.15")]
+    class Check {
+      static int Main(string[] args) {
+        return UpdateCleanup.RemoveInstaller(args[0], args[1], "2.3.15") ? 0 : 1;
+      }
+    }`)
+  execFileSync(compiler, ['/nologo', '/out:' + helper, resolve('tools/windows/UpdateCleanup.cs'), driver], { windowsHide: true })
+  const downloads = path('Test Downloads')
+  const folder = join(downloads, 'Switchboard-2.3.15-A7b9Cd')
+  const setup = join(folder, 'Switchboard-Setup-2.3.15.exe')
+  const run = file => spawnSync(helper, [downloads, file], { windowsHide: true, timeout: 20000 }).status
+  await io.mkdir(folder, { recursive: true })
+  const other = join(folder, 'keep.txt')
+  await io.writeFile(other, 'keep')
+  for (const file of [join(folder, 'Switchboard-2.3.15-portable.exe'),
+    join(folder, 'Switchboard-Setup-2.3.16.exe'), join(downloads, 'Switchboard-Setup-2.3.15.exe'),
+    path('outside', 'Switchboard-2.3.15-AbCd12', 'Switchboard-Setup-2.3.15.exe')]) {
+    await io.mkdir(require('node:path').dirname(file), { recursive: true })
+    await io.copyFile(helper, file)
+    assert.equal(run(file), 1)
+    assert.ok(fs.existsSync(file))
+  }
+  await io.writeFile(setup, 'unrelated data')
+  assert.equal(run(setup), 1)
+  assert.equal(await io.readFile(setup, 'utf8'), 'unrelated data')
+  await io.copyFile(helper, setup)
+  assert.equal(run(setup), 0)
+  assert.equal(fs.existsSync(setup), false)
+  assert.equal(await io.readFile(other, 'utf8'), 'keep')
+  const empty = join(downloads, 'Switchboard-2.3.15-ABC123')
+  const final = join(empty, 'Switchboard-Setup-2.3.15.exe')
+  await io.mkdir(empty)
+  await io.copyFile(helper, final)
+  assert.equal(run(final), 0)
+  assert.equal(fs.existsSync(empty), false)
+})

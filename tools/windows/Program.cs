@@ -65,6 +65,7 @@ internal static class Program
     {
         try {
             Console.OutputEncoding = new UTF8Encoding(false);
+            if (args.Length == 3 && args[0] == "cleanup-update") return UpdateCleanup.Finish(args[1], args[2]);
             if (args[0] == "check-update" || args[0] == "start-update") return CheckUpdate(args);
             if (args[0] == "memory") return Memory(args);
             if (args[0] == "corners") {

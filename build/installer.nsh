@@ -64,3 +64,14 @@
     ${NSD_GetState} $SwitchboardDeleteDataCheckbox $SwitchboardDeleteData
   FunctionEnd
 !endif
+
+!ifndef BUILD_UNINSTALLER
+  !macro customHeader
+    Function .onInstSuccess
+      ${if} ${isUpdated}
+        ; The installer is still locked until NSIS exits. Cleanup runs independently.
+        ExecShell "open" "$INSTDIR\resources\Switchboard.Windows.exe" 'cleanup-update "$EXEPATH" "${VERSION}"' SW_HIDE
+      ${endif}
+    FunctionEnd
+  !macroend
+!endif
