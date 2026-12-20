@@ -10,6 +10,8 @@ See which processes are using the most memory, check CPU and GPU readings, revie
 
 [Download Switchboard](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases) · [VirusTotal reports](#virustotal-reports) · [Features](#features) · [Performance](#performance) · [Build from source](#build-from-source) · [Report an issue](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/issues)
 
+**[New in v2.3.18](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases/tag/v2.3.18)** · If your CPU clock stayed at its base speed, open **Overview** and hover over **CPU clock** to see which reading Switchboard is using.
+
 ## Download and install
 
 Switchboard **v2.3.18** targets **Windows 10 22H2 and Windows 11 on x64** desktops and laptops. Both builds require administrator approval.
@@ -71,6 +73,19 @@ Open **Settings → Switchboard updates** and check for updates. The installer k
 3. To try RAMMap actions without changing memory, enable **Settings → Dry run**. This also disables **End task**. Other tools, including file cleanup and startup management, can still make changes.
 4. **Minimise** to pause live RAM, hardware and process monitoring. Click the Switchboard tray icon to restore the window, or right-click for **Open Switchboard** and **Quit**. The **X** closes the app.
 
+### Why does my CPU clock look different from other tools?
+
+Hover over the **CPU clock** value on **Overview** to check the source. Give it a few seconds after opening or restoring the app.
+
+| Source | What the number means |
+| --- | --- |
+| Core clock | The average speed reported by the available CPU core sensors. |
+| Effective clock | A sensor reading that accounts for time the cores spend idle. |
+| Windows estimate | An estimate based on processor performance relative to the nominal frequency. It can differ from the fastest core. |
+| Windows reported frequency | The speed Windows reports directly. On some PCs this stays at the base speed, even under load. |
+
+If the reading still looks stuck, [open an issue](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/issues) with your CPU model, Windows version, the tooltip text and the speeds you see at idle and under load.
+
 ## What’s new since v2.3.4
 
 | Version | Highlights |
@@ -96,6 +111,7 @@ Open **Settings → Switchboard updates** and check for updates. The installer k
 
 - **Overview** tracks physical memory, standby, cache, modified pages and commit usage. A pressure chart shows how usage changes over time.
 - **Hardware readings** refresh once a second while Overview is visible. Switchboard shows a card for each detected GPU, including integrated and discrete adapters on hybrid laptops. Temperatures, clocks, utilisation and VRAM depend on the hardware and drivers.
+- **CPU clock** uses hardware sensors first. If the average stays flat, Switchboard checks individual cores, including performance and efficiency cores on hybrid CPUs. When readings are missing or stuck near the base speed, Windows performance counters can provide an estimate that includes boost speeds.
 - **Processes** refreshes every two seconds while the page is visible. The CPU column shows cumulative CPU time. Leaving the page stops the process helper.
 - **RAMMap** offers four actions with risk labels, warnings and a confirmation step. **History** keeps the last 100 recorded actions, including simulations.
 
@@ -193,7 +209,7 @@ The Network page sends IP lookups to `ipwho.is`. Leave the address blank to look
 
 Opening Activation checks connectivity using `www.gstatic.com`. Its launchers download and execute third-party PowerShell scripts with administrator rights. The scripts can change independently of Switchboard. Review the source and publisher before using a launcher.
 
-Use a dedicated installation folder. Setup stops if it finds unrelated files in a previous installation before an upgrade. Move personal files elsewhere before retrying. The v2.3.17 uninstaller removes only listed program files and leaves unrelated files in place.
+Use a dedicated installation folder. Setup stops if it finds unrelated files in a previous installation before an upgrade. Move personal files elsewhere before retrying. Since v2.3.17, the uninstaller removes only listed program files and leaves unrelated files in place.
 
 **Reinstalling or upgrading?** Leave **Delete all Switchboard data and settings** unchecked during uninstall to keep your profile.
 
