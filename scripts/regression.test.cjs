@@ -791,8 +791,15 @@ test('CPU telemetry fills gaps without overriding live readings or reporting bog
   const windows = { cpuName: 'Intel', cpuClockMhz: 3800, cpuTempC: 65, cpuMaxMhz: 4200, cpuLoad: 10 }
   const sample = { cpuName: 'Processor', cpuClockMhz: null, cpuTempC: 59, cpuLoad: 0 }
   assert.deepEqual(combineCpu(sample, windows), {
-    name: 'Intel', currentClockMhz: 3800, temperatureC: 59, maxClockMhz: 4200, loadPercent: 0
+    name: 'Intel', clockSource: 'Windows reported frequency. This can be a fixed nominal speed.', currentClockMhz: 3800, temperatureC: 59, maxClockMhz: 4200, loadPercent: 0
   })
+  const nominal = { ...sample, cpuClockMhz: 2200, cpuClockSource: 'reported' }
+  const estimate = { ...windows, cpuClockEstimated: true }
+  assert.equal(combineCpu(nominal, windows).currentClockMhz, 2200)
+  assert.equal(combineCpu(nominal, estimate).currentClockMhz, 3800)
+  assert.match(combineCpu(nominal, estimate).clockSource, /estimate/)
+  assert.equal(combineCpu(nominal, { ...estimate, cpuClockMhz: 65535 }).currentClockMhz, 2200)
+  assert.equal(combineCpu({ ...nominal, cpuClockSource: 'sensor' }, estimate).currentClockMhz, 2200)
   assert.equal(combineCpu({ ...sample, cpuTempC: 255 }, windows).temperatureC, 65)
   assert.equal(combineCpu(null, { ...windows, cpuTempC: 0 }).temperatureC, null)
   assert.equal(combineCpu({ ...sample, cpuClockMhz: Infinity }, null).currentClockMhz, null)
@@ -807,6 +814,31 @@ test('CPU sensor selection supports hybrid cores, effective clocks, package and 
     using System;
     class Check {
       static void Main() {
+        var monitor = new CpuClockMonitor();
+        var empty = new CpuReadings();
+        empty.AddClock("CPU Base Clock", 2200);
+        empty.AddClock("Core Maximum", 5800);
+        if (monitor.SelectSample(empty, null, null, null, null) != null) throw new Exception("missing");
+        if (monitor.SelectSample(empty, 2200, 2200, 50, 2200) != 1100) throw new Exception("idle");
+        if (monitor.SelectSample(empty, 2200, 1800, 100, 2200) != 1800) throw new Exception("flat performance");
+        if (monitor.SelectSample(empty, 2200, 2200, double.NaN, 1600) != 1600) throw new Exception("invalid ratio");
+        var flat = new CpuReadings();
+        flat.AddClock("CPU Cores (Average)", 2200);
+        for (int i = 0; i < 3; i++) {
+          if (monitor.SelectSample(flat, 2200, 2200, 175, 2200) != (i < 2 ? 2200 : 3850))
+            throw new Exception("nominal fallback");
+        }
+        if (monitor.Source != "performance") throw new Exception("estimate source");
+        var fixedSpeed = new CpuReadings();
+        fixedSpeed.AddClock("Core #1", 4100);
+        for (int i = 0; i < 5; i++)
+          if (monitor.SelectSample(fixedSpeed, 2200, 2200, 150, 2200) != 4100) throw new Exception("sensor recovery");
+        flat.AddClock("P-Core #1", 4500);
+        monitor.SelectSample(flat, 2200, 2200, 150, 2200);
+        flat.AddClock("E-Core #2", 3100);
+        if (monitor.SelectSample(flat, 2200, 2200, 150, 2200) != 3800) throw new Exception("live mixed cores");
+        for (int i = 0; i < 2; i++) monitor.SelectSample(flat, 2200, 2200, 150, 2200);
+        if (monitor.Source != "performance") throw new Exception("stale mixed cores");
         var r = new CpuReadings();
         r.AddClock("Bus Speed", 100);
         r.AddClock("Uncore", 4100);
@@ -831,7 +863,7 @@ test('CPU sensor selection supports hybrid cores, effective clocks, package and 
         if (amd.Temperature != 61) throw new Exception("AMD");
       }
     }`)
-  execFileSync(compiler, ['/nologo', '/out:' + exe, resolve('tools/sensors/CpuReadings.cs'), file], { windowsHide: true })
+  execFileSync(compiler, ['/nologo', '/out:' + exe, resolve('tools/sensors/CpuReadings.cs'), resolve('tools/sensors/CpuClockMonitor.cs'), file], { windowsHide: true })
   execFileSync(exe, { windowsHide: true })
 })
 

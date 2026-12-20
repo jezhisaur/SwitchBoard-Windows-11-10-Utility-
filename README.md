@@ -12,35 +12,35 @@ See which processes are using the most memory, check CPU and GPU readings, revie
 
 ## Download and install
 
-Switchboard **v2.3.17** targets **Windows 10 22H2 and Windows 11 on x64** desktops and laptops. Both builds require administrator approval.
+Switchboard **v2.3.18** targets **Windows 10 22H2 and Windows 11 on x64** desktops and laptops. Both builds require administrator approval.
 
-Choose one download from [v2.3.17](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases/tag/v2.3.17). The updater retrieves `Switchboard-2.3.17-signatures.json` automatically. You don't need it for a manual install.
+Choose one download from [v2.3.18](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases/tag/v2.3.18). The updater retrieves `Switchboard-2.3.18-signatures.json` automatically. You don't need it for a manual install.
 
 | Download | Choose this if… |
 | --- | --- |
-| [`Switchboard-Setup-2.3.17.exe`](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases/download/v2.3.17/Switchboard-Setup-2.3.17.exe) | You want the installer, Start menu entry and desktop shortcut. |
-| [`Switchboard-2.3.17-portable.exe`](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases/download/v2.3.17/Switchboard-2.3.17-portable.exe) | You want to run Switchboard without installing it. Settings and history still use your Windows profile. |
+| [`Switchboard-Setup-2.3.18.exe`](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases/download/v2.3.18/Switchboard-Setup-2.3.18.exe) | You want the installer, Start menu entry and desktop shortcut. |
+| [`Switchboard-2.3.18-portable.exe`](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases/download/v2.3.18/Switchboard-2.3.18-portable.exe) | You want to run Switchboard without installing it. Settings and history still use your Windows profile. |
 
 > [!IMPORTANT]
-> The v2.3.17 executables do not have Windows Authenticode signatures, so Windows SmartScreen may show a warning. Download the executable from this repository’s Releases page. RAMMap downloads separately from Microsoft on first launch.
+> The v2.3.18 executables do not have Windows Authenticode signatures, so Windows SmartScreen may show a warning. Download the executable from this repository’s Releases page. RAMMap downloads separately from Microsoft on first launch.
 
 ### VirusTotal reports
 
-**v2.3.17** · Look up the exact file on VirusTotal using its SHA-256 hash. If VirusTotal shows “Item not found”, no public report is available for that hash yet.
+**v2.3.18** · Look up the exact file on VirusTotal using its SHA-256 hash. If VirusTotal shows “Item not found”, no public report is available for that hash yet.
 
-[Installer](https://www.virustotal.com/gui/file/f5f9351cdc4bf91b5cf344c993f0a86140e940147cb2c896f6e3c48a0c92e9c3/detection) · [Portable app](https://www.virustotal.com/gui/file/d6073f9c7c9445d64bc566c1649cadd65e93331e3819af8d583d9d6f65bda3f4/detection) · [Installed Switchboard.exe](https://www.virustotal.com/gui/file/1a7531d1f587d0a506ac3565992724d9a9a4c76339cd2b9c3f37ec08ff10599c/detection)
+[Installer](https://www.virustotal.com/gui/file/7e15d64622c27312bc65213edd660cd1fc7ad4e43883c92bb5b737673c50ad7b/detection) · [Portable app](https://www.virustotal.com/gui/file/82e928f2b998ed5aa26d7cb050e325a5c4cfaa47094cf07376978a9d2ed896a5/detection) · [Installed Switchboard.exe](https://www.virustotal.com/gui/file/63e1677a892fbf7fe875e6a2b9695118b79d86c0aecef47fb07e336c27ee3fde/detection)
 
 Scan results can change and cannot guarantee a file is safe. Each report applies only to the exact file listed. RAMMap downloads separately and is outside these scans.
 
 <details>
-<summary>Verify a v2.3.17 file with SHA-256</summary>
+<summary>Verify a v2.3.18 file with SHA-256</summary>
 
-Open PowerShell in the download folder and run `Get-FileHash -Algorithm SHA256 ".\Switchboard-Setup-2.3.17.exe"`. Substitute the filename you want to check. If the hash differs from the corresponding value below, do not run the file.
+Open PowerShell in the download folder and run `Get-FileHash -Algorithm SHA256 ".\Switchboard-Setup-2.3.18.exe"`. Substitute the filename you want to check. If the hash differs from the corresponding value below, do not run the file.
 
 ```text
-f5f9351cdc4bf91b5cf344c993f0a86140e940147cb2c896f6e3c48a0c92e9c3  Switchboard-Setup-2.3.17.exe
-d6073f9c7c9445d64bc566c1649cadd65e93331e3819af8d583d9d6f65bda3f4  Switchboard-2.3.17-portable.exe
-1a7531d1f587d0a506ac3565992724d9a9a4c76339cd2b9c3f37ec08ff10599c  Switchboard.exe
+7e15d64622c27312bc65213edd660cd1fc7ad4e43883c92bb5b737673c50ad7b  Switchboard-Setup-2.3.18.exe
+82e928f2b998ed5aa26d7cb050e325a5c4cfaa47094cf07376978a9d2ed896a5  Switchboard-2.3.18-portable.exe
+63e1677a892fbf7fe875e6a2b9695118b79d86c0aecef47fb07e336c27ee3fde  Switchboard.exe
 ```
 
 </details>
@@ -60,7 +60,7 @@ Rising flagged the installer as `Trojan.Kryptik@AI.94`. The cause is unconfirmed
 
 </details>
 
-### Upgrading from v2.3.16
+### Upgrading from v2.3.17
 
 Open **Settings → Switchboard updates** and check for updates. The installer keeps your settings and history. If you use the portable app, close the old copy before opening the new one. Starting with v2.3.17, Switchboard checks a [release signature](#switchboard-updates) before downloading future updates.
 
@@ -75,6 +75,7 @@ Open **Settings → Switchboard updates** and check for updates. The installer k
 
 | Version | Highlights |
 | --- | --- |
+| **2.3.18** | Improved CPU clock reporting when a laptop or desktop shows a fixed base speed. Hover over the clock to see its source. Windows estimates can differ from individual core speeds. |
 | **2.3.17** | Added signed update checks, restricted Electron launch options and protected unrelated files during installation and removal. Administrator approval is still required. |
 | **2.3.16** | Improved AMD and Intel GPU readings, added Windows engine load as a fallback and separated shared graphics memory from VRAM. |
 | **2.3.15** | Centred Settings switches, updated the release label and expanded CPU temperature and clock detection on laptops. |

@@ -1,6 +1,6 @@
 {
   "name": "switchboard",
-  "version": "2.3.17",
+  "version": "2.3.18",
   "description": "A modern Windows control centre for memory, startup, storage, network and system tools.",
   "main": "./out/main/index.js",
   "author": "Flynn",

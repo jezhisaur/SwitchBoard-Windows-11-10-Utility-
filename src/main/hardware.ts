@@ -11,6 +11,7 @@ interface CpuRaw {
   cpuName: string
   cpuTempC: number | null
   cpuClockMhz: number | null
+  cpuClockEstimated?: boolean
   cpuMaxMhz: number | null
   cpuLoad: number | null
 }
@@ -20,6 +21,7 @@ interface SensorPayload {
   cpuTempC: number | null
   cpuClockMhz: number | null
   cpuLoad: number | null
+  cpuClockSource?: 'sensor' | 'performance' | 'effective' | 'reported' | 'warming'
   nativeNvidia?: boolean
   gpus: GpuTelemetry[]
 }
@@ -56,7 +58,8 @@ $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
 $perf = Get-CimInstance Win32_PerfFormattedData_Counters_ProcessorInformation |
   Where-Object { $_.Name -eq '_Total' } | Select-Object -First 1
 $performance = if ($perf) { [double]$perf.PercentProcessorPerformance } else { 0 }
-$current = if ($cpu.MaxClockSpeed -and $performance -gt 0) {
+$estimated = $cpu.MaxClockSpeed -gt 0 -and $performance -gt 0 -and $performance -ne 100 -and ($cpu.MaxClockSpeed * $performance -le 1200000)
+$current = if ($estimated) {
   [math]::Round([double]$cpu.MaxClockSpeed * $performance / 100)
 } elseif ($perf.ProcessorFrequency -gt 0) {
   [int]$perf.ProcessorFrequency
@@ -87,6 +90,7 @@ if (!$temperature) {
   cpuName = ([string]$cpu.Name).Trim()
   cpuTempC = $temperature
   cpuClockMhz = $current
+  cpuClockEstimated = $estimated
   cpuMaxMhz = [int]$cpu.MaxClockSpeed
   cpuLoad = if ($null -ne $cpu.LoadPercentage) { [int]$cpu.LoadPercentage } else { $null }
 } | ConvertTo-Json -Compress
@@ -150,6 +154,7 @@ function startSensorStream(): void {
               cpuName: String(raw.cpuName ?? 'Processor'),
               cpuTempC: positive(raw.cpuTempC),
               cpuClockMhz: positive(raw.cpuClockMhz),
+              cpuClockSource: raw.cpuClockSource,
               cpuLoad: nonNegative(raw.cpuLoad),
               nativeNvidia: raw.nativeNvidia === true,
               gpus: Array.isArray(raw.gpus)
@@ -340,13 +345,23 @@ function pausedTelemetry(): HardwareTelemetry {
   )
 }
 
-export function combineCpu(sample: Pick<SensorPayload, 'cpuName' | 'cpuTempC' | 'cpuClockMhz' | 'cpuLoad'> | null, raw: CpuRaw | null) {
+export function combineCpu(sample: Pick<SensorPayload, 'cpuName' | 'cpuTempC' | 'cpuClockMhz' | 'cpuClockSource' | 'cpuLoad'> | null, raw: CpuRaw | null) {
   const valid = (v: number | null | undefined, limit: number) =>
     typeof v === 'number' && v > 0 && v <= limit ? v : null
+  const native = valid(sample?.cpuClockMhz, 12000)
+  const windows = valid(raw?.cpuClockMhz, 12000)
+  const useWindows = windows !== null && (native === null || (sample?.cpuClockSource === 'reported' && raw?.cpuClockEstimated))
+  const source = useWindows ? (raw?.cpuClockEstimated ? 'performance' : 'reported') : sample?.cpuClockSource
+  const currentClockMhz = useWindows ? windows : native
   return {
     name: sample?.cpuName && sample.cpuName !== 'Processor' ? sample.cpuName : raw?.cpuName || 'Processor',
     temperatureC: valid(sample?.cpuTempC, 125) ?? valid(raw?.cpuTempC, 125),
-    currentClockMhz: valid(sample?.cpuClockMhz, 12000) ?? valid(raw?.cpuClockMhz, 12000),
+    currentClockMhz,
+    clockSource: currentClockMhz === null ? undefined : source === 'performance'
+      ? 'Windows estimate from processor performance and nominal frequency. Individual cores can differ.'
+      : source === 'effective' ? 'Effective CPU clock from hardware sensors.'
+      : source === 'reported' || source === 'warming' ? 'Windows reported frequency. This can be a fixed nominal speed.'
+      : 'CPU core clock from hardware sensors.',
     maxClockMhz: valid(raw?.cpuMaxMhz, 12000),
     loadPercent: sample?.cpuLoad ?? raw?.cpuLoad ?? null
   }
@@ -355,10 +370,11 @@ export function combineCpu(sample: Pick<SensorPayload, 'cpuName' | 'cpuTempC' | 
 // Keep the live GPU and CPU stream responsive during a slower fallback query.
 function supplementCpu(sample: SensorPayload): CpuRaw | null {
   const cpu = combineCpu(sample, null)
-  if (cpu.temperatureC && cpu.currentClockMhz && cpu.name !== 'Processor' && cpu.loadPercent !== null) return null
+  const checkClock = sample.cpuClockSource === 'reported'
+  if (!checkClock && cpu.temperatureC && cpu.currentClockMhz && cpu.name !== 'Processor' && cpu.loadPercent !== null) return null
   const age = cpuCache ? Date.now() - cpuCache.at : Infinity
   const raw = cpuCache?.raw
-  const hasReading = raw && ((!cpu.temperatureC && raw.cpuTempC) || (!cpu.currentClockMhz && raw.cpuClockMhz) ||
+  const hasReading = raw && ((!cpu.temperatureC && raw.cpuTempC) || ((!cpu.currentClockMhz || (checkClock && raw.cpuClockEstimated)) && raw.cpuClockMhz) ||
     (cpu.loadPercent === null && raw.cpuLoad !== null))
   if (!cpuProbe && age >= (hasReading ? 5000 : 60000)) {
     const probe = new AbortController()

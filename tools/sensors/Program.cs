@@ -79,6 +79,7 @@ internal static class Program
     private static readonly List<NvmlGpu> NvmlGpus = new List<NvmlGpu>();
     private static bool _nvmlReady;
     private static int _lhmGpuRotation;
+    private static readonly CpuClockMonitor ClockMonitor = new CpuClockMonitor();
 
     private static string Number(float? value, string format)
     {
@@ -353,10 +354,11 @@ internal static class Program
             try { cpuTemperature = LenovoTemperature(); }
             catch (Exception) { _nextLenovoProbe = DateTime.UtcNow.AddMinutes(1); }
         }
-        float? cpuClock = readings.Clock ?? CpuReadings.WindowsClock();
+        float? cpuClock = ClockMonitor.Read(readings);
 
         Builder.Append(",\"cpuTempC\":").Append(Number(cpuTemperature, "0.0"));
         Builder.Append(",\"cpuClockMhz\":").Append(Number(cpuClock, "0"));
+        Builder.Append(",\"cpuClockSource\":\"").Append(ClockMonitor.Source).Append("\"");
         Builder.Append(",\"cpuLoad\":").Append(Number(cpuLoad, "0"));
         Builder.Append(",\"nativeNvidia\":").Append(_nvmlReady && NvmlGpus.Count > 0 ? "true" : "false");
         Builder.Append(",\"gpus\":[");
@@ -448,6 +450,7 @@ internal static class Program
         }
         finally
         {
+            ClockMonitor.Dispose();
             _gameZone?.Dispose();
             if (_nvmlReady)
             {

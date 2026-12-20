@@ -139,6 +139,7 @@ const HardwareTiles = memo(function HardwareTiles(): JSX.Element {
         <HardwareTile
           icon={Activity}
           label="CPU clock"
+          hint={hardware?.cpu.clockSource}
           value={
             hardware?.cpu.currentClockMhz
               ? formatClockSpeed(hardware.cpu.currentClockMhz)
@@ -218,11 +219,13 @@ function GpuTile({ gpu, index }: { gpu: HardwareTelemetry['gpus'][number]; index
 
 function HardwareTile({
   icon: Icon,
+  hint,
   label,
   value,
   detail
 }: {
   icon: typeof Cpu
+  hint?: string
   label: string
   value: string
   detail: string
@@ -233,7 +236,7 @@ function HardwareTile({
         <Icon className="h-3 w-3 text-faint" strokeWidth={1.75} />
         <span className="text-[9px] font-semibold uppercase tracking-[0.06em] text-faint">{label}</span>
       </div>
-      <p className="tabular mt-1 font-mono text-[13px] font-semibold leading-none text-ink">{value}</p>
+      <p title={hint} className="tabular mt-1 font-mono text-[13px] font-semibold leading-none text-ink">{value}</p>
       <p className="mt-1 truncate text-[9.5px] text-faint" title={detail}>
         {detail}
       </p>

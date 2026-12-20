@@ -211,6 +211,7 @@ export interface ActionResult {
 export interface CpuTelemetry {
   name: string
   temperatureC: number | null
+  clockSource?: string
   currentClockMhz: number | null
   maxClockMhz: number | null
   loadPercent: number | null
