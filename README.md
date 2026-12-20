@@ -31,7 +31,7 @@ These results cover [Switchboard v2.3.16](https://github.com/jezhisaur/SwitchBoa
 | File | Vendors flagging the file | VirusTotal |
 | --- | ---: | --- |
 | Installer | Awaiting report | [Check hash](https://www.virustotal.com/gui/file/752e905ad6e5f805e4437fac5bf8a2de16dfb19894da9db37f2549854ce582f8/detection) |
-| Portable app | Awaiting report | [Check hash](https://www.virustotal.com/gui/file/a2ffb6b1b971e6e8e018d4609b28a8ff41cdcf3826d9e4733e2c6a1d75e2c42c/detection) |
+| Portable app | 0 / 63 | [View report](https://www.virustotal.com/gui/file/a2ffb6b1b971e6e8e018d4609b28a8ff41cdcf3826d9e4733e2c6a1d75e2c42c/detection) |
 | Installed `Switchboard.exe` | 0 / 66 | [View report](https://www.virustotal.com/gui/file/e6a7b697bd3945dc9810d0f5e19b862f62b1fa62b8ee43f3eab74ddcf6a35626/detection) |
 
 Scan results can change and cannot guarantee a file is safe. Each report applies only to the exact file listed. RAMMap downloads separately and is outside these scans.
