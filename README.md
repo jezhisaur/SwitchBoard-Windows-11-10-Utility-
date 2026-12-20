@@ -26,13 +26,15 @@ Open [Releases](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/
 
 ### VirusTotal reports
 
-These results cover [Switchboard v2.3.16](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases/tag/v2.3.16). Counts show how many security vendors flagged each file on **20 December 2026**. Open a report for the latest results. “Item not found” means no public report is available for that hash yet.
+These results cover [Switchboard v2.3.16](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases/tag/v2.3.16). Counts show how many security vendors flagged each file on **20 December 2026**. Open a report for the latest results.
 
 | File | Vendors flagging the file | VirusTotal |
 | --- | ---: | --- |
-| Installer | Awaiting report | [Check hash](https://www.virustotal.com/gui/file/752e905ad6e5f805e4437fac5bf8a2de16dfb19894da9db37f2549854ce582f8/detection) |
+| Installer | 1 / 64 (Rising) | [View report](https://www.virustotal.com/gui/file/752e905ad6e5f805e4437fac5bf8a2de16dfb19894da9db37f2549854ce582f8/detection) |
 | Portable app | 0 / 63 | [View report](https://www.virustotal.com/gui/file/a2ffb6b1b971e6e8e018d4609b28a8ff41cdcf3826d9e4733e2c6a1d75e2c42c/detection) |
 | Installed `Switchboard.exe` | 0 / 66 | [View report](https://www.virustotal.com/gui/file/e6a7b697bd3945dc9810d0f5e19b862f62b1fa62b8ee43f3eab74ddcf6a35626/detection) |
+
+Rising flagged the installer as `Trojan.Kryptik@AI.94`. The cause is unconfirmed. [View installer behaviour](https://www.virustotal.com/gui/file/752e905ad6e5f805e4437fac5bf8a2de16dfb19894da9db37f2549854ce582f8/behavior).
 
 Scan results can change and cannot guarantee a file is safe. Each report applies only to the exact file listed. RAMMap downloads separately and is outside these scans.
 
