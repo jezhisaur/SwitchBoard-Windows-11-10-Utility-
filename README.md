@@ -32,7 +32,7 @@ These results cover [Switchboard v2.3.16](https://github.com/jezhisaur/SwitchBoa
 | --- | ---: | --- |
 | Installer | Awaiting report | [Check hash](https://www.virustotal.com/gui/file/752e905ad6e5f805e4437fac5bf8a2de16dfb19894da9db37f2549854ce582f8/detection) |
 | Portable app | Awaiting report | [Check hash](https://www.virustotal.com/gui/file/a2ffb6b1b971e6e8e018d4609b28a8ff41cdcf3826d9e4733e2c6a1d75e2c42c/detection) |
-| Installed `Switchboard.exe` | 1 / 66 (Rising) | [View report](https://www.virustotal.com/gui/file/e6a7b697bd3945dc9810d0f5e19b862f62b1fa62b8ee43f3eab74ddcf6a35626/detection) |
+| Installed `Switchboard.exe` | 0 / 66 (Rising) | [View report](https://www.virustotal.com/gui/file/e6a7b697bd3945dc9810d0f5e19b862f62b1fa62b8ee43f3eab74ddcf6a35626/detection) |
 
 **Unresolved detection.** A VirusTotal report for the installed executable showed Rising’s `Trojan.Kryptik@AI.94` detection. Another view of the same SHA-256 showed a timeout for Rising. The cause of the detection has not been confirmed.
 
