@@ -12,8 +12,14 @@ globalThis.testApp = app
 after(() => io.rm(root, { recursive: true, force: true }))
 
 // Load the actual main-process modules with isolated Electron paths and no live window.
+const crypto = require('node:crypto')
+const testSigner = crypto.generateKeyPairSync('rsa', { modulusLength: 3072 })
 registerHooks({
   resolve(name, context, next) {
+    if (name === './updateKey' && context.parentURL?.endsWith('/release.ts')) {
+      const key = testSigner.publicKey.export({ format: 'jwk' }).n
+      return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent("export const releaseModulus = '" + key + "'") }
+    }
     if (name === './windowsHelper' && context.parentURL?.endsWith('/appUpdates.ts')) {
       const stub = 'export const windowsQuery = (...args) => globalThis.testUpdateHelper(...args)'
       return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent(stub) }
@@ -668,7 +674,31 @@ const payload = Buffer.from('sample release')
 const digest = 'sha256:' + require('node:crypto').createHash('sha256').update(payload).digest('hex')
 const setupAsset = { name: 'Switchboard-Setup-2.4.10.exe', id: 11, size: payload.length, digest }
 const portableAsset = { ...setupAsset, id: 12, name: 'Switchboard-2.4.10-portable.exe' }
-const latest = { draft: false, prerelease: false, assets: [setupAsset, portableAsset] }
+const signatures = Object.fromEntries([setupAsset, portableAsset].map(a => [a.name,
+  crypto.sign('sha256', Buffer.from(['Switchboard-v1', a.name, a.size, a.digest].join('|')), testSigner.privateKey).toString('base64')
+]))
+const manifest = JSON.stringify(signatures)
+const signatureAsset = { name: 'Switchboard-2.4.10-signatures.json', id: 13, size: manifest.length }
+const latest = { draft: false, prerelease: false, assets: [setupAsset, portableAsset, signatureAsset] }
+
+test('release signatures bind the filename, version, size and hash before downloading', async t => {
+  let assets, body
+  t.mock.method(globalThis, 'fetch', async url => url.pathname.endsWith('/latest')
+    ? Response.json({ ...latest, assets }) : new Response(body))
+  const check = () => releases.latestBuild('2.3.17', false, new AbortController().signal)
+  body = manifest
+  for (assets of [[setupAsset], [setupAsset, signatureAsset, signatureAsset],
+    [setupAsset, {...signatureAsset, size: 8193}], [{...setupAsset, digest:'sha256:'+'0'.repeat(64)}, signatureAsset],
+    [{...setupAsset, size:99}, signatureAsset], [{...setupAsset, name:'Switchboard-Setup-2.5.0.exe'},
+      {...signatureAsset, name:'Switchboard-2.5.0-signatures.json'}]]) {
+    await assert.rejects(check(), releases.UpdateError)
+  }
+  assets = latest.assets
+  for (body of [manifest.slice(1), manifest.replace(signatures[setupAsset.name], signatures[portableAsset.name]),
+    manifest.replace(signatures[setupAsset.name], 'A'.repeat(512))]) await assert.rejects(check(), releases.UpdateError)
+  body = manifest
+  assert.equal((await check()).name, setupAsset.name)
+})
 
 test('updates select the correct build by numeric version and refuse ambiguous or unchecked assets', () => {
   for (const portable of [true, false]) {
@@ -733,6 +763,7 @@ test('update prompts gate downloads and installation, portable builds never laun
     assert.equal(url.origin, 'https://api.github.com')
     assert.ok(url.pathname.startsWith('/repos/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases/'))
     if (url.pathname.endsWith('/latest')) return Response.json(latest)
+    if (url.pathname.endsWith('/assets/13')) return new Response(manifest)
     actions.push(url.pathname.split('/').pop())
     return new Response(payload)
   })
@@ -903,3 +934,59 @@ test('updater cleanup removes only the matching installer and empty download fol
   assert.equal(run(final), 0)
   assert.equal(fs.existsSync(empty), false)
 })
+
+test('legacy build tools can use patched glob through callback, promise and sync APIs', async () => {
+  const glob = require('glob')
+  const cwd = path('glob {fixture}')
+  await io.mkdir(cwd)
+  await io.writeFile(join(cwd, 'example.txt'), 'test')
+  const options = { cwd }
+  assert.deepEqual(glob.sync('*.txt', options), ['example.txt'])
+  assert.deepEqual(await require('node:util').promisify(glob.glob)('*.txt', options), ['example.txt'])
+  assert.deepEqual(await glob('*.txt', options), ['example.txt'])
+  assert.equal(glob.hasMagic('*.txt'), true)
+})
+
+test('installation guard protects unrelated files, refuses links and rolls back busy files',
+  { skip: process.platform !== 'win32' }, async () => {
+    const { execFileSync, spawnSync } = require('node:child_process')
+    const compiler = join(process.env.SystemRoot, 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe')
+    const guard = path('guard.exe')
+    const folder = path('test installation')
+    const exe = join(folder, 'Switchboard.exe')
+    const uninstaller = join(folder, 'Uninstall Switchboard.exe')
+    const resources = join(folder, 'resources')
+    const data = join(resources, 'app.asar')
+    const personal = join(resources, 'personal.txt')
+    await io.mkdir(folder)
+    await io.writeFile(path('inventory'), ['Switchboard.exe', 'Uninstall Switchboard.exe', 'resources\\app.asar'].join('\n'))
+    await io.writeFile(path('product.cs'), 'using System.Reflection; [assembly: AssemblyProduct("Switchboard")] class App { static void Main() {} }')
+    execFileSync(compiler, ['/nologo', '/out:' + guard, '/resource:' + path('inventory') + ',inventory',
+      resolve('tools/installer/InstallGuard.cs')], { windowsHide: true })
+    const run = (...args) => spawnSync(guard, args, { windowsHide: true }).status
+    assert.equal(run('target', folder, ''), 0)
+    execFileSync(compiler, ['/nologo', '/out:' + exe, path('product.cs')], { windowsHide: true })
+    await io.copyFile(exe, uninstaller)
+    const outside = path('guard-external-data')
+    await io.mkdir(outside)
+    await io.writeFile(join(outside, 'app.asar'), 'external')
+    await io.symlink(outside, resources, 'junction')
+    assert.equal(run('remove', folder), 1)
+    assert.equal(await io.readFile(join(outside, 'app.asar'), 'utf8'), 'external')
+    await io.unlink(resources)
+    await io.mkdir(resources)
+    await io.writeFile(data, 'app')
+    assert.equal(run('target', folder, ''), 1)
+    assert.equal(run('target', folder, folder), 0)
+    assert.equal(run('upgrade', folder), 0)
+    await io.writeFile(personal, 'keep')
+    assert.equal(run('upgrade', folder), 1)
+    const locker = path('lock.ps1')
+    await io.writeFile(locker, '$f=[IO.File]::OpenRead($args[1]); try { & $args[0] remove $args[2]; exit $LASTEXITCODE } finally { $f.Dispose() }')
+    assert.equal(spawnSync('powershell.exe', ['-NoProfile','-NonInteractive','-File',locker,guard,uninstaller,folder],
+      { windowsHide: true }).status, 1)
+    assert.ok(fs.existsSync(exe) && fs.existsSync(uninstaller) && fs.existsSync(data))
+    assert.equal(run('remove', folder), 0)
+    assert.equal(await io.readFile(personal, 'utf8'), 'keep')
+    assert.ok(!fs.existsSync(exe) && !fs.existsSync(uninstaller) && !fs.existsSync(data))
+  })

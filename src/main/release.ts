@@ -1,4 +1,5 @@
-import { createHash } from 'crypto'
+import { createHash, createPublicKey, verify } from 'crypto'
+import { releaseModulus } from './updateKey'
 import { open, unlink } from 'fs/promises'
 
 const api = 'https://api.github.com/repos/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases'
@@ -74,10 +75,34 @@ async function* chunks(body: ReadableStream<Uint8Array>, limit: number) {
   }
 }
 
+const releaseKey = createPublicKey({
+  key: { kty: 'RSA', n: releaseModulus, e: 'AQAB' }, format: 'jwk'
+})
+
+async function authenticate(release: Release, build: Asset & { version: string }, signal: AbortSignal) {
+  const manifests = release.assets.filter(a => a?.name === 'Switchboard-' + build.version + '-signatures.json')
+  const asset = manifests[0]
+  const invalid = new UpdateError('The release signature is missing or invalid. No update was downloaded.')
+  if (manifests.length !== 1 || !Number.isSafeInteger(asset.id) || asset.id <= 0 ||
+      !Number.isSafeInteger(asset.size) || asset.size < 1 || asset.size > 8192) throw invalid
+  const data = []
+  for await (const chunk of chunks(await request(asset.id, signal), asset.size)) data.push(chunk)
+  const bytes = Buffer.concat(data)
+  if (bytes.length !== asset.size) throw invalid
+  let signature: unknown
+  try { signature = JSON.parse(bytes.toString('utf8'))?.[build.name] } catch { throw invalid }
+  const message = Buffer.from(['Switchboard-v1', build.name, build.size, build.digest].join('|'))
+  if (typeof signature !== 'string' || !/^[A-Za-z0-9+/]{512}$/.test(signature) ||
+      !verify('sha256', message, releaseKey, Buffer.from(signature, 'base64'))) throw invalid
+}
+
 export async function latestBuild(current: string, portable: boolean, signal: AbortSignal) {
   const data = []
   for await (const chunk of chunks(await request(null, signal), 1024 * 1024)) data.push(chunk)
-  return selectBuild(JSON.parse(Buffer.concat(data).toString('utf8')), current, portable)
+  const release = JSON.parse(Buffer.concat(data).toString('utf8'))
+  const build = selectBuild(release, current, portable)
+  if (build) await authenticate(release, build, signal)
+  return build
 }
 
 export async function downloadBuild(asset: Asset, file: string, signal: AbortSignal, progress: (n: number) => void) {

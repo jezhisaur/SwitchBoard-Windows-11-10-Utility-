@@ -60,7 +60,7 @@ export async function checkAppUpdate(win: BrowserWindow | null, automatic = fals
       message: 'Switchboard v' + build.version + ' is available',
       detail: 'You have v' + current + '. Download the ' + (portable ? 'portable build' : 'installer') +
         ' (' + Math.ceil(build.size / 1048576) + ' MB) from the Switchboard GitHub release?\n\n' +
-        'Switchboard will check the file against GitHub’s SHA-256 checksum. The build is unsigned.',
+        'Switchboard verified the release signature and will check the download against the signed SHA-256 checksum. Windows may warn about an unknown publisher.',
       buttons: ['Download', 'Not now'], defaultId: 1, cancelId: 1
     })
     if (offer.response !== 0 || !visible(win) || signal.aborted) return 'Update postponed.'
@@ -85,7 +85,7 @@ export async function checkAppUpdate(win: BrowserWindow | null, automatic = fals
     }
     const choice = await dialog.showMessageBox(win, {
       type: 'question', title: 'Switchboard updates', message: 'Install Switchboard v' + build.version + '?',
-      detail: 'The version and GitHub checksum match. Finish any running tasks first. Switchboard will close and Windows Setup will open. Your settings and history are kept.\n\n' + file,
+      detail: 'The version and signed checksum match. Finish any running tasks first. Switchboard will close and Windows Setup will open. Your settings and history are kept.\n\n' + file,
       buttons: ['Close and install', 'Later'], defaultId: 1, cancelId: 1
     })
     if (choice.response !== 0 || !visible(win) || signal.aborted) return saved

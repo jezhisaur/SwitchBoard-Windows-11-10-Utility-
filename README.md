@@ -12,21 +12,21 @@ See which processes are using the most memory, check CPU and GPU readings, revie
 
 ## Download and install
 
-Switchboard **v2.3.16** targets **Windows 10 22H2 and Windows 11 on x64** desktops and laptops. Both builds require administrator approval.
+Switchboard **v2.3.17** targets **Windows 10 22H2 and Windows 11 on x64** desktops and laptops. Both builds require administrator approval.
 
-Open [Releases](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases), find v2.3.16 and expand **Assets**.
+Open [Releases](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases), find v2.3.17 and expand **Assets**.
 
 | Download | Choose this if… |
 | --- | --- |
-| `Switchboard-Setup-2.3.16.exe` | You want the installer, Start menu entry and desktop shortcut. |
-| `Switchboard-2.3.16-portable.exe` | You want to run Switchboard without installing it. Settings and history still use your Windows profile. |
+| `Switchboard-Setup-2.3.17.exe` | You want the installer, Start menu entry and desktop shortcut. |
+| `Switchboard-2.3.17-portable.exe` | You want to run Switchboard without installing it. Settings and history still use your Windows profile. |
 
 > [!IMPORTANT]
-> The v2.3.16 builds are unsigned, so Windows SmartScreen may show a warning. Download the executable from this repository’s Releases page. RAMMap downloads separately from Microsoft on first launch.
+> The v2.3.17 executables do not have Windows Authenticode signatures, so Windows SmartScreen may show a warning. Download the executable from this repository’s Releases page. RAMMap downloads separately from Microsoft on first launch.
 
 ### VirusTotal reports
 
-These results cover [Switchboard v2.3.16](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases/tag/v2.3.16). Counts show how many security vendors flagged each file on **20 December 2026**. Open a report for the latest results.
+**Previous release only.** No v2.3.17 results are listed here. These results cover [Switchboard v2.3.16](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases/tag/v2.3.16). Counts show how many security vendors flagged each file on **20 December 2026**. Open a report for the latest results.
 
 | File | Vendors flagging the file | VirusTotal |
 | --- | ---: | --- |
@@ -62,6 +62,7 @@ e6a7b697bd3945dc9810d0f5e19b862f62b1fa62b8ee43f3eab74ddcf6a35626  Switchboard.ex
 
 | Version | Highlights |
 | --- | --- |
+| **2.3.17** | Added signed update checks, restricted Electron launch options and protected unrelated files during installation and removal. Administrator approval is still required. |
 | **2.3.16** | Improved AMD and Intel GPU readings, added Windows engine load as a fallback and separated shared graphics memory from VRAM. |
 | **2.3.15** | Centred Settings switches, updated the release label and expanded CPU temperature and clock detection on laptops. |
 | **2.3.14** | Check for Switchboard updates in Settings or automatically at startup. |
@@ -144,7 +145,9 @@ In the same short tests, Electron CPU usage fell on Overview, rose slightly on P
 
 Starting with v2.3.14, Switchboard checks the latest stable GitHub release once after startup while the window is visible. Turn this off or check manually in **Settings → Switchboard updates**. Earlier versions need one manual upgrade.
 
-Switchboard asks before downloading to a new folder in Downloads. It checks the file size, SHA-256 checksum supplied by GitHub and Windows product version. These checks rely on the GitHub account and release remaining secure. The builds are unsigned.
+Switchboard asks before downloading to a new folder in Downloads. It checks the file size, SHA-256 checksum and Windows product version. Starting with v2.3.17, the updater also verifies a release signature covering the exact filename, size and hash against a public key built into the app. A missing or invalid signature blocks the download. Older versions still use their original GitHub checksum checks when upgrading to v2.3.17.
+
+The updater reads the signatures file automatically. You only need the installer or portable executable for a manual download. These signatures do not replace Windows Authenticode or prevent SmartScreen warnings.
 
 - **Installed** — Finish any running tasks, then choose **Close and install** to launch Setup. Keep your existing installation location. After a successful in-app upgrade, Setup removes its downloaded installer and the folder if empty. Choose **Later** to keep the installer for another time.
 - **Portable** — Close the old copy and open the downloaded executable. The original file stays in place.
@@ -176,9 +179,11 @@ The Network page sends IP lookups to `ipwho.is`. Leave the address blank to look
 
 Opening Activation checks connectivity using `www.gstatic.com`. Its launchers download and execute third-party PowerShell scripts with administrator rights. The scripts can change independently of Switchboard. Review the source and publisher before using a launcher.
 
+Use a dedicated installation folder. Setup stops if it finds unrelated files in a previous installation before an upgrade. Move personal files elsewhere before retrying. The v2.3.17 uninstaller removes only listed program files and leaves unrelated files in place.
+
 **Reinstalling or upgrading?** Leave **Delete all Switchboard data and settings** unchecked during uninstall to keep your profile.
 
-Selecting that option starts a clean uninstall. Switchboard first attempts to restore disabled startup entries. If that step fails or is cancelled, the uninstaller keeps the data and backups. On success, it removes the managed RAMMap copy, settings, history and caches, including data under `%LOCALAPPDATA%\Switchboard`.
+Selecting that option starts a clean uninstall. Switchboard first attempts to restore disabled startup entries. If that step fails or is cancelled, the uninstaller keeps the data and backups. On success, it removes the managed RAMMap copy, settings, history and caches, including the Switchboard and legacy RamUtil profile and cache folders under roaming and local app data and temporary storage. Linked folders block cleanup.
 
 ## Build from source
 
@@ -226,9 +231,11 @@ See [third-party notices](resources/sensors/THIRD-PARTY-NOTICES.txt) for library
 
 ### Package and sign
 
-Run `npm run dist` to create the NSIS installer and portable executable in `dist/`. Attach both executables without renaming them and mark the stable GitHub release as latest. Generated builds stay out of source control.
+Run `npm run dist` to create the NSIS installer and portable executable in `dist/`. For an official release, review both executables, then run `./scripts/sign-release.ps1` from PowerShell on the trusted release machine. Attach both executables and the matching `Switchboard-<version>-signatures.json` file without renaming them. Verify all three assets before marking the release as latest. Generated builds stay out of source control.
 
-For signed builds, provide a trusted Authenticode certificate through electron-builder’s `CSC_LINK` and `CSC_KEY_PASSWORD` environment variables. Keep the certificate and password out of the repository. For example, with the password already supplied by your build environment, run the following in PowerShell.
+The release signing script uses a non-exportable Windows user key. Keep access to the signing account and plan a signed key transition before retiring the machine. A source build does not require the private key. Fork maintainers must use their own release endpoint and key.
+
+For Windows Authenticode signing, provide a trusted Authenticode certificate through electron-builder’s `CSC_LINK` and `CSC_KEY_PASSWORD` environment variables. Keep the certificate and password out of the repository. For example, with the password already supplied by your build environment, run the following in PowerShell.
 
 ```powershell
 $env:CSC_LINK = "C:\path\to\Switchboard.pfx"

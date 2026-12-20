@@ -1,6 +1,6 @@
 {
   "name": "switchboard",
-  "version": "2.3.16",
+  "version": "2.3.17",
   "description": "A modern Windows control centre for memory, startup, storage, network and system tools.",
   "main": "./out/main/index.js",
   "author": "Flynn",
@@ -21,6 +21,14 @@
     "dist": "electron-vite build && electron-builder --win"
   },
   "build": {
+    "afterPack": "./scripts/build-install-guard.cjs",
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
     "appId": "com.flynn.switchboard",
     "productName": "Switchboard",
     "directories": {
@@ -87,6 +95,7 @@
     }
   },
   "overrides": {
+    "glob@7": "$glob",
     "tar@7": "8.1.9",
     "semver@7": "7.8.6",
     "minimatch@9 || 10": "11.0.15"
@@ -103,6 +112,7 @@
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
+    "glob": "file:tools/glob-compat",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

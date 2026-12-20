@@ -1,3 +1,17 @@
+!macro loadGuard
+  InitPluginsDir
+  File "/oname=$PLUGINSDIR\InstallGuard.exe" "${BUILD_RESOURCES_DIR}\generated\InstallGuard.exe"
+!macroend
+
+!macro guardResult
+  Pop $R8
+  ${If} $R8 S!= "0"
+    MessageBox MB_ICONSTOP|MB_OK "Switchboard stopped to protect your files. Close the app, check for linked folders, and keep unrelated files outside the installation folder. For a new install, choose an empty folder." /SD IDOK
+    SetErrorLevel 1
+    Abort
+  ${EndIf}
+!macroend
+
 !ifdef BUILD_UNINSTALLER
   !include MUI2.nsh
   !include nsDialogs.nsh
@@ -10,7 +24,18 @@
     UninstPage custom un.SwitchboardDataPage un.SwitchboardDataPageLeave
   !macroend
 
+  !macro customUnInit
+    ${If} ${isDeleteAppData}
+      ; The generic builder flag skips startup restoration and the consent page.
+      SetErrorLevel 1
+      Abort
+    ${EndIf}
+  !macroend
+
   !macro customUnInstall
+    !insertmacro loadGuard
+    nsExec::Exec '"$PLUGINSDIR\InstallGuard.exe" check "$INSTDIR"'
+    !insertmacro guardResult
     ${ifnot} ${isUpdated}
       ${if} $SwitchboardDeleteData == "1"
         ; Restore startup entries before the
@@ -25,16 +50,24 @@
         ${EndIf}
 
         DetailPrint "Removing Switchboard settings, history, caches and managed RAMMap..."
-        RMDir /r "$APPDATA\Switchboard"
-        RMDir /r "$APPDATA\RamUtil"
-        RMDir /r "$LOCALAPPDATA\Switchboard"
-        RMDir /r "$LOCALAPPDATA\RamUtil"
-        RMDir /r "$TEMP\Switchboard"
-        RMDir /r "$TEMP\RamUtil"
+        SetShellVarContext current
+        nsExec::Exec '"$PLUGINSDIR\InstallGuard.exe" profile'
+        !insertmacro guardResult
+        ${If} $installMode == "all"
+          SetShellVarContext all
+        ${EndIf}
       ${else}
         DetailPrint "Keeping Switchboard settings and caches for a future reinstall."
       ${endif}
     ${endif}
+  !macroend
+
+  !macro customRemoveFiles
+    SetOutPath "$TEMP"
+    nsExec::Exec '"$PLUGINSDIR\InstallGuard.exe" remove "$INSTDIR"'
+    !insertmacro guardResult
+    RMDir "$INSTDIR"
+    ClearErrors
   !macroend
 
   Function un.SwitchboardDataPage
@@ -66,7 +99,26 @@
 !endif
 
 !ifndef BUILD_UNINSTALLER
+  !macro checkPriorInstall ROOT
+    ReadRegStr $R6 ${ROOT} "${UNINSTALL_REGISTRY_KEY}" UninstallString
+    ${If} $R6 != ""
+      ReadRegStr $R7 ${ROOT} "${INSTALL_REGISTRY_KEY}" InstallLocation
+      nsExec::Exec '"$PLUGINSDIR\InstallGuard.exe" upgrade "$R7"'
+      !insertmacro guardResult
+    ${EndIf}
+  !macroend
+
   !macro customHeader
+    Section "-Check destination"
+      !insertmacro loadGuard
+      ReadRegStr $R7 SHELL_CONTEXT "${INSTALL_REGISTRY_KEY}" InstallLocation
+      nsExec::Exec '"$PLUGINSDIR\InstallGuard.exe" target "$INSTDIR" "$R7"'
+      !insertmacro guardResult
+      !insertmacro checkPriorInstall SHELL_CONTEXT
+      ${If} $installMode == "all"
+        !insertmacro checkPriorInstall HKCU
+      ${EndIf}
+    SectionEnd
     Function .onInstSuccess
       ${if} ${isUpdated}
         ; The installer is still locked until NSIS exits. Cleanup runs independently.
