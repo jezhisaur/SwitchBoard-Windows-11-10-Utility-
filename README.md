@@ -8,7 +8,7 @@
 
 See which processes are using the most memory, check CPU and GPU readings, review startup entries and preview files before cleaning up. Use the Toolbox to search by task, or pin the tools you use most to the sidebar.
 
-[Download Switchboard](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases) · [Features](#features) · [Performance](#performance) · [Build from source](#build-from-source) · [Report an issue](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/issues)
+[Download Switchboard](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases) · [VirusTotal reports](#virustotal-reports) · [Features](#features) · [Performance](#performance) · [Build from source](#build-from-source) · [Report an issue](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/issues)
 
 ## Download and install
 
@@ -23,6 +23,31 @@ Open [Releases](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/
 
 > [!IMPORTANT]
 > The v2.3.16 builds are unsigned, so Windows SmartScreen may show a warning. Download the executable from this repository’s Releases page. RAMMap downloads separately from Microsoft on first launch.
+
+### VirusTotal reports
+
+These results cover [Switchboard v2.3.16](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases/tag/v2.3.16). Counts show how many security vendors flagged each file on **20 December 2026**. Open a report for the latest results. “Item not found” means no public report is available for that hash yet.
+
+| File | Vendors flagging the file | VirusTotal |
+| --- | ---: | --- |
+| Installer | Awaiting report | [Check hash](https://www.virustotal.com/gui/file/752e905ad6e5f805e4437fac5bf8a2de16dfb19894da9db37f2549854ce582f8/detection) |
+| Portable app | Awaiting report | [Check hash](https://www.virustotal.com/gui/file/a2ffb6b1b971e6e8e018d4609b28a8ff41cdcf3826d9e4733e2c6a1d75e2c42c/detection) |
+| Installed `Switchboard.exe` | 0 / 66 | [View report](https://www.virustotal.com/gui/file/e6a7b697bd3945dc9810d0f5e19b862f62b1fa62b8ee43f3eab74ddcf6a35626/detection) |
+
+Scan results can change and cannot guarantee a file is safe. Each report applies only to the exact file listed. RAMMap downloads separately and is outside these scans.
+
+<details>
+<summary>Verify a file with SHA-256</summary>
+
+Open PowerShell in the folder containing the file and run `Get-FileHash -Algorithm SHA256 ".\Switchboard-Setup-2.3.16.exe"`. Substitute the filename you want to check. If the hash differs from the corresponding value below, do not run the file.
+
+```text
+752e905ad6e5f805e4437fac5bf8a2de16dfb19894da9db37f2549854ce582f8  Switchboard-Setup-2.3.16.exe
+a2ffb6b1b971e6e8e018d4609b28a8ff41cdcf3826d9e4733e2c6a1d75e2c42c  Switchboard-2.3.16-portable.exe
+e6a7b697bd3945dc9810d0f5e19b862f62b1fa62b8ee43f3eab74ddcf6a35626  Switchboard.exe
+```
+
+</details>
 
 ### First run
 
