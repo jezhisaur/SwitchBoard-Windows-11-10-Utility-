@@ -1,0 +1,516 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+:root[data-theme='standard'] {
+  color-scheme: dark;
+  --bg: #0a0c0e;
+  --surface: #101416;
+  --panel: #151a1e;
+  --elevated: #1b2227;
+  --chrome: #0d1114;
+  --panel-hover: #181e23;
+  --line: rgba(232, 237, 239, 0.08);
+  --line-strong: rgba(232, 237, 239, 0.13);
+  --line-0: rgba(232, 237, 239, 0.04);
+  --line-1: rgba(232, 237, 239, 0.05);
+  --line-2: rgba(232, 237, 239, 0.06);
+  --line-3: rgba(232, 237, 239, 0.07);
+  --line-4: rgba(232, 237, 239, 0.08);
+  --line-5: rgba(232, 237, 239, 0.09);
+  --line-6: rgba(232, 237, 239, 0.1);
+  --line-7: rgba(232, 237, 239, 0.12);
+  --line-8: rgba(232, 237, 239, 0.16);
+  --overlay-1: rgba(255, 255, 255, 0.015);
+  --overlay-2: rgba(255, 255, 255, 0.02);
+  --overlay-3: rgba(255, 255, 255, 0.03);
+  --overlay-4: rgba(255, 255, 255, 0.04);
+  --overlay-5: rgba(255, 255, 255, 0.06);
+  --overlay-6: rgba(255, 255, 255, 0.07);
+  --overlay-7: rgba(255, 255, 255, 0.09);
+  --inset-1: rgba(0, 0, 0, 0.2);
+  --inset-2: rgba(0, 0, 0, 0.25);
+  --inset-3: rgba(0, 0, 0, 0.3);
+  --scrim: rgba(5, 6, 7, 0.8);
+  --ink: #e8edef;
+  --muted: #8e9ba2;
+  --faint: #5c686f;
+  --accent: #e8edef;
+  --button-primary-text: #0a0c0e;
+  --signal-bright: #7bd8a6;
+  --cyan-bright: #8ec8c0;
+  --amber-bright: #e3b765;
+  --rose-bright: #f19994;
+  --bar: #9aa6b2;
+  --selection: rgba(232, 237, 239, 0.22);
+  --selection-ink: #ffffff;
+  --scrollbar: #262e34;
+  --scrollbar-hover: #333d44;
+  --focus: rgba(232, 237, 239, 0.5);
+  --switch-bg: #262e34;
+  --shimmer: rgba(255, 255, 255, 0.05);
+  --chart-grid: rgba(232, 237, 239, 0.07);
+  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-pop: 0 12px 40px rgba(0, 0, 0, 0.55);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #050708;
+  --surface: #090c0e;
+  --panel: #0c1013;
+  --elevated: #11161a;
+  --chrome: #070a0c;
+  --panel-hover: #11171b;
+  --line: rgba(232, 237, 239, 0.08);
+  --line-strong: rgba(232, 237, 239, 0.14);
+  --line-0: rgba(232, 237, 239, 0.04);
+  --line-1: rgba(232, 237, 239, 0.05);
+  --line-2: rgba(232, 237, 239, 0.06);
+  --line-3: rgba(232, 237, 239, 0.07);
+  --line-4: rgba(232, 237, 239, 0.08);
+  --line-5: rgba(232, 237, 239, 0.09);
+  --line-6: rgba(232, 237, 239, 0.1);
+  --line-7: rgba(232, 237, 239, 0.12);
+  --line-8: rgba(232, 237, 239, 0.16);
+  --overlay-1: rgba(255, 255, 255, 0.015);
+  --overlay-2: rgba(255, 255, 255, 0.02);
+  --overlay-3: rgba(255, 255, 255, 0.03);
+  --overlay-4: rgba(255, 255, 255, 0.04);
+  --overlay-5: rgba(255, 255, 255, 0.06);
+  --overlay-6: rgba(255, 255, 255, 0.07);
+  --overlay-7: rgba(255, 255, 255, 0.09);
+  --inset-1: rgba(0, 0, 0, 0.22);
+  --inset-2: rgba(0, 0, 0, 0.28);
+  --inset-3: rgba(0, 0, 0, 0.34);
+  --scrim: rgba(0, 0, 0, 0.84);
+  --ink: #f2f5f6;
+  --muted: #93a0a7;
+  --faint: #65727a;
+  --accent: #f2f5f6;
+  --bar: #8796a0;
+  --scrollbar: #20272c;
+  --scrollbar-hover: #2d363d;
+  --focus: rgba(242, 245, 246, 0.5);
+  --switch-bg: #20272c;
+  --shimmer: rgba(255, 255, 255, 0.05);
+  --chart-grid: rgba(232, 237, 239, 0.07);
+  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.55);
+  --shadow-pop: 0 12px 40px rgba(0, 0, 0, 0.65);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f1f4f5;
+  --surface: #ffffff;
+  --panel: #ffffff;
+  --elevated: #ffffff;
+  --chrome: #e8edef;
+  --panel-hover: #f7f9fa;
+  --line: rgba(21, 32, 38, 0.1);
+  --line-strong: rgba(21, 32, 38, 0.18);
+  --line-0: rgba(21, 32, 38, 0.06);
+  --line-1: rgba(21, 32, 38, 0.075);
+  --line-2: rgba(21, 32, 38, 0.09);
+  --line-3: rgba(21, 32, 38, 0.105);
+  --line-4: rgba(21, 32, 38, 0.12);
+  --line-5: rgba(21, 32, 38, 0.14);
+  --line-6: rgba(21, 32, 38, 0.16);
+  --line-7: rgba(21, 32, 38, 0.2);
+  --line-8: rgba(21, 32, 38, 0.26);
+  --overlay-1: rgba(21, 32, 38, 0.012);
+  --overlay-2: rgba(21, 32, 38, 0.022);
+  --overlay-3: rgba(21, 32, 38, 0.035);
+  --overlay-4: rgba(21, 32, 38, 0.05);
+  --overlay-5: rgba(21, 32, 38, 0.065);
+  --overlay-6: rgba(21, 32, 38, 0.08);
+  --overlay-7: rgba(21, 32, 38, 0.1);
+  --inset-1: rgba(21, 32, 38, 0.04);
+  --inset-2: rgba(21, 32, 38, 0.055);
+  --inset-3: rgba(21, 32, 38, 0.07);
+  --scrim: rgba(15, 23, 42, 0.35);
+  --ink: #152026;
+  --muted: #53616b;
+  --faint: #7a8791;
+  --accent: #152026;
+  --button-primary-text: #ffffff;
+  --signal-bright: #1f8a5b;
+  --cyan-bright: #1f7a72;
+  --amber-bright: #9a6b12;
+  --rose-bright: #b23a35;
+  --bar: #64748b;
+  --selection: rgba(21, 32, 38, 0.16);
+  --selection-ink: #0b1216;
+  --scrollbar: #c4ced8;
+  --scrollbar-hover: #a8b5c0;
+  --focus: rgba(21, 32, 38, 0.55);
+  --switch-bg: #d5dee4;
+  --shimmer: rgba(21, 32, 38, 0.04);
+  --chart-grid: rgba(21, 32, 38, 0.1);
+  --shadow-panel: 0 1px 2px rgba(21, 32, 38, 0.08);
+  --shadow-pop: 0 12px 40px rgba(21, 32, 38, 0.16);
+}
+
+:root[data-theme='acrylic'] {
+  color-scheme: dark;
+  --bg: rgba(10, 12, 14, 0.55);
+  --surface: rgba(16, 20, 22, 0.55);
+  --panel: rgba(21, 26, 30, 0.52);
+  --elevated: rgba(27, 34, 39, 0.72);
+  --chrome: rgba(13, 17, 20, 0.48);
+  --panel-hover: rgba(255, 255, 255, 0.08);
+  --line: rgba(232, 237, 239, 0.14);
+  --line-strong: rgba(232, 237, 239, 0.22);
+  --line-0: rgba(232, 237, 239, 0.06);
+  --line-1: rgba(232, 237, 239, 0.08);
+  --line-2: rgba(232, 237, 239, 0.1);
+  --line-3: rgba(232, 237, 239, 0.12);
+  --line-4: rgba(232, 237, 239, 0.14);
+  --line-5: rgba(232, 237, 239, 0.16);
+  --line-6: rgba(232, 237, 239, 0.18);
+  --line-7: rgba(232, 237, 239, 0.22);
+  --line-8: rgba(232, 237, 239, 0.28);
+  --overlay-1: rgba(255, 255, 255, 0.03);
+  --overlay-2: rgba(255, 255, 255, 0.04);
+  --overlay-3: rgba(255, 255, 255, 0.05);
+  --overlay-4: rgba(255, 255, 255, 0.06);
+  --overlay-5: rgba(255, 255, 255, 0.08);
+  --overlay-6: rgba(255, 255, 255, 0.1);
+  --overlay-7: rgba(255, 255, 255, 0.12);
+  --inset-1: rgba(0, 0, 0, 0.22);
+  --inset-2: rgba(0, 0, 0, 0.28);
+  --inset-3: rgba(0, 0, 0, 0.34);
+  --scrim: rgba(5, 6, 7, 0.55);
+  --ink: #f2f6f7;
+  --muted: #b2bec4;
+  --faint: #819098;
+  --accent: #f2f6f7;
+  --signal-bright: #8ee3b4;
+  --cyan-bright: #a2d8d1;
+  --amber-bright: #f0c674;
+  --rose-bright: #f5aaa5;
+  --bar: #a6b4bb;
+  --selection: rgba(255, 255, 255, 0.22);
+  --selection-ink: #ffffff;
+  --scrollbar: #45525a;
+  --scrollbar-hover: #5a6871;
+  --focus: rgba(255, 255, 255, 0.55);
+  --switch-bg: rgba(255, 255, 255, 0.18);
+  --shimmer: rgba(255, 255, 255, 0.08);
+  --chart-grid: rgba(255, 255, 255, 0.1);
+  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-pop: 0 20px 60px rgba(0, 0, 0, 0.55);
+}
+
+:root[data-theme='light'] .text-signal {
+  color: #1f8a5b;
+}
+
+:root[data-theme='light'] .text-amber {
+  color: #9a6b12;
+}
+
+:root[data-theme='light'] .text-rose {
+  color: #b23a35;
+}
+
+:root[data-theme='light'] .text-cyan {
+  color: #1f7a72;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  background: transparent;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-family:
+    'Segoe UI Variable Text', 'Segoe UI', Inter, system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'cv05', 'ss01';
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background: var(--selection);
+  color: var(--selection-ink);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-hover);
+}
+
+.app-bg {
+  position: relative;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg);
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+:root[data-maximized='true'] .app-bg {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Solid layered panels */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-panel);
+}
+
+.panel-elevated {
+  background: var(--elevated);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-pop);
+}
+
+.panel-interactive {
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.panel-interactive:hover {
+  border-color: var(--line-strong);
+  background: var(--panel-hover);
+}
+
+.titlebar {
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar) transparent;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
+.hairline-t {
+  border-top: 1px solid var(--line);
+}
+
+.hairline-b {
+  border-bottom: 1px solid var(--line);
+}
+
+.chart-grid line {
+  stroke: var(--chart-grid);
+}
+
+.switch-root {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--switch-bg);
+  border: 1px solid var(--line-strong);
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.switch-root[data-state='checked'] {
+  background: #2f9e6e;
+  border-color: #2f9e6e;
+}
+
+.switch-thumb {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #fff;
+  transform: translateX(3px) translateY(2px);
+  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  will-change: transform;
+}
+
+.switch-root[data-state='checked'] .switch-thumb {
+  transform: translateX(17px) translateY(2px);
+}
+
+button:focus-visible,
+[role='button']:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: 2px;
+}
+
+:root[data-theme='acrylic'] .message-panel {
+  --elevated: rgba(27, 34, 39, 0.98);
+  --muted: #c6d0d6;
+  --faint: #a6b5be;
+}
+
+.message-panel {
+  -webkit-app-region: no-drag;
+}
+
+.dialog-handle {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.dialog-handle:active {
+  cursor: grabbing;
+}
+
+.dialog-content {
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 160ms ease-out both;
+}
+
+.spin {
+  transform-origin: center;
+  will-change: transform;
+  animation: spin 0.8s linear infinite;
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--overlay-5);
+}
+
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, var(--shimmer), transparent);
+  animation: shimmer 1.8s infinite;
+}
+
+.progress-track {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--overlay-5);
+}
+
+.progress-indicator {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 38%;
+  border-radius: 999px;
+  background: var(--signal-bright);
+  animation: progressSweep 1.15s ease-in-out infinite;
+}
+
+@keyframes progressSweep {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(370%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Busy indicators must keep moving so a long task never looks frozen. */
+  .spin {
+    animation: spin 0.8s linear infinite !important;
+  }
+
+  .progress-indicator {
+    animation: progressSweep 1.15s ease-in-out infinite !important;
+  }
+}
+
+/* Keep off-screen results searchable and focusable without laying them all out. */
+.large-list > *, .large-list-row, .file-list-row {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 78px;
+}
+.file-list-row {
+  contain-intrinsic-block-size: auto 30px;
+}
