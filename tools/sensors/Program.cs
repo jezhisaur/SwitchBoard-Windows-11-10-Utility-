@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
+using System.Management;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -79,9 +80,6 @@ internal static class Program
     private static Computer _computer;
     private static IHardware _cpu;
     private static string _cpuNameJson = "";
-    private static ISensor _cpuTemperature;
-    private static ISensor _cpuClock;
-    private static ISensor _cpuLoad;
     private static readonly List<GpuSensorSet> LhmGpus = new List<GpuSensorSet>();
     private static readonly List<NvmlGpu> NvmlGpus = new List<NvmlGpu>();
     private static bool _nvmlReady;
@@ -89,7 +87,7 @@ internal static class Program
 
     private static string Number(float? value, string format)
     {
-        return value.HasValue ? value.Value.ToString(format, CultureInfo.InvariantCulture) : "null";
+        return value.HasValue && !float.IsInfinity(value.Value) && !float.IsNaN(value.Value) ? value.Value.ToString(format, CultureInfo.InvariantCulture) : "null";
     }
 
     private static string Json(string value)
@@ -159,22 +157,60 @@ internal static class Program
         }
     }
 
-    private static void ResolveCpuSensors()
+    private static DateTime _nextLenovoProbe;
+    private static ManagementObject _gameZone;
+
+    // Read the firmware's CPU-specific property. Numbered fan sensors vary by model.
+    private static float? LenovoTemperature()
     {
-        if (_cpu == null) return;
-        _cpuTemperature = _cpu.Sensors
-            .Where(sensor => sensor.SensorType == SensorType.Temperature)
-            .OrderByDescending(sensor =>
-                sensor.Name.IndexOf("Tctl", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                sensor.Name.IndexOf("Package", StringComparison.OrdinalIgnoreCase) >= 0)
-            .FirstOrDefault();
-        _cpuClock = _cpu.Sensors.FirstOrDefault(sensor =>
-            sensor.SensorType == SensorType.Clock &&
-            sensor.Name.IndexOf("Cores (Average)", StringComparison.OrdinalIgnoreCase) >= 0 &&
-            sensor.Name.IndexOf("Effective", StringComparison.OrdinalIgnoreCase) < 0);
-        _cpuLoad = _cpu.Sensors.FirstOrDefault(sensor =>
-            sensor.SensorType == SensorType.Load &&
-            sensor.Name.IndexOf("Total", StringComparison.OrdinalIgnoreCase) >= 0);
+        if (DateTime.UtcNow < _nextLenovoProbe) return null;
+        try
+        {
+            if (_gameZone == null)
+            {
+                using (var search = new ManagementObjectSearcher(@"root\WMI", "SELECT * FROM LENOVO_GAMEZONE_DATA"))
+                using (var devices = search.Get())
+                    foreach (ManagementObject device in devices)
+                    {
+                        _gameZone = device;
+                        break;
+                    }
+            }
+            if (_gameZone != null)
+            {
+                using (var output = _gameZone.InvokeMethod("GetCPUTemp", null, null))
+                {
+                    float value = Convert.ToSingle(output["Data"]);
+                    if (value > 0 && value <= 125) return value;
+                }
+            }
+        }
+        catch (ManagementException) { }
+        catch (UnauthorizedAccessException) { }
+        catch (COMException) { }
+        _gameZone?.Dispose();
+        _gameZone = null;
+        _nextLenovoProbe = DateTime.UtcNow.AddMinutes(1);
+        return null;
+    }
+
+    private static void ReadCpu(IHardware hardware, ref CpuReadings readings, ref float? load)
+    {
+        try
+        {
+            hardware.Update();
+            foreach (var sensor in hardware.Sensors)
+            {
+                var value = sensor.Value;
+                if (!value.HasValue) continue;
+                if (sensor.SensorType == SensorType.Temperature) readings.AddTemperature(sensor.Name, value.Value);
+                else if (sensor.SensorType == SensorType.Clock) readings.AddClock(sensor.Name, value.Value);
+                else if (sensor.SensorType == SensorType.Load && sensor.Name.IndexOf("Total", StringComparison.OrdinalIgnoreCase) >= 0)
+                    load = value;
+            }
+        }
+        catch (Exception) { /* Other providers can still return readings. */ }
+        foreach (var child in hardware.SubHardware) ReadCpu(child, ref readings, ref load);
     }
 
     private static void ResolveGpuSensors(GpuSensorSet set)
@@ -212,7 +248,7 @@ internal static class Program
             if (!IsGpu(hardware.HardwareType)) continue;
             if (_nvmlReady && hardware.HardwareType == HardwareType.GpuNvidia) continue;
 
-            hardware.Update();
+            try { hardware.Update(); } catch (Exception) { continue; }
             var set = new GpuSensorSet
             {
                 Hardware = hardware,
@@ -228,9 +264,7 @@ internal static class Program
         _cpu = _computer.Hardware.FirstOrDefault(hardware => hardware.HardwareType == HardwareType.Cpu);
         if (_cpu != null)
         {
-            _cpu.Update();
             _cpuNameJson = Json(_cpu.Name);
-            ResolveCpuSensors();
         }
 
         _nvmlReady = TryInitializeNvml();
@@ -322,20 +356,16 @@ internal static class Program
         Builder.Clear();
         Builder.Append("{\"cpuName\":\"").Append(_cpuNameJson).Append("\"");
 
-        float? cpuTemperature = null;
-        float? cpuClock = null;
+        var readings = new CpuReadings();
         float? cpuLoad = null;
-        if (_cpu != null)
+        if (_cpu != null) ReadCpu(_cpu, ref readings, ref cpuLoad);
+        float? cpuTemperature = readings.Temperature;
+        if (!cpuTemperature.HasValue)
         {
-            _cpu.Update();
-            if (_cpuTemperature == null || _cpuClock == null || _cpuLoad == null)
-            {
-                ResolveCpuSensors();
-            }
-            cpuTemperature = _cpuTemperature?.Value;
-            cpuClock = _cpuClock?.Value;
-            cpuLoad = _cpuLoad?.Value;
+            try { cpuTemperature = LenovoTemperature(); }
+            catch (Exception) { _nextLenovoProbe = DateTime.UtcNow.AddMinutes(1); }
         }
+        float? cpuClock = readings.Clock ?? CpuReadings.WindowsClock();
 
         Builder.Append(",\"cpuTempC\":").Append(Number(cpuTemperature, "0.0"));
         Builder.Append(",\"cpuClockMhz\":").Append(Number(cpuClock, "0"));
@@ -355,7 +385,7 @@ internal static class Program
         if (LhmGpus.Count > 0)
         {
             var active = LhmGpus[_lhmGpuRotation % LhmGpus.Count];
-            active.Hardware.Update();
+            try { active.Hardware.Update(); } catch (Exception) { /* Retry next sample. */ }
             if (active.Temperature == null ||
                 active.CoreClock == null ||
                 active.MemoryClock == null ||
@@ -439,6 +469,7 @@ internal static class Program
         }
         finally
         {
+            _gameZone?.Dispose();
             if (_nvmlReady)
             {
                 try

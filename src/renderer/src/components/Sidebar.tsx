@@ -145,7 +145,7 @@ function SidebarImpl({
         </button>
 
         <div className="mt-3 flex items-center justify-between px-1">
-          <span className="tabular font-mono text-[10px] text-faint">Beta</span>
+          <span className="tabular font-mono text-[10px] text-faint">Stable Release</span>
           <button
             type="button"
             onClick={() =>

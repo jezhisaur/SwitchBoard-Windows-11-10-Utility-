@@ -12,17 +12,17 @@ See which processes are using the most memory, check CPU and GPU readings, revie
 
 ## Download and install
 
-Switchboard **v2.3.14** targets **Windows 10 22H2 and Windows 11 on x64** desktops and laptops. Both builds require administrator approval.
+Switchboard **v2.3.15** targets **Windows 10 22H2 and Windows 11 on x64** desktops and laptops. Both builds require administrator approval.
 
-Open [Releases](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases), find v2.3.14 and expand **Assets**.
+Open [Releases](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases), find v2.3.15 and expand **Assets**.
 
 | Download | Choose this if… |
 | --- | --- |
-| `Switchboard-Setup-2.3.14.exe` | You want the installer, Start menu entry and desktop shortcut. |
-| `Switchboard-2.3.14-portable.exe` | You want to run Switchboard without installing it. Settings and history still use your Windows profile. |
+| `Switchboard-Setup-2.3.15.exe` | You want the installer, Start menu entry and desktop shortcut. |
+| `Switchboard-2.3.15-portable.exe` | You want to run Switchboard without installing it. Settings and history still use your Windows profile. |
 
 > [!IMPORTANT]
-> The v2.3.14 builds are unsigned, so Windows SmartScreen may show a warning. Download the executable from this repository’s Releases page. RAMMap downloads separately from Microsoft on first launch.
+> The v2.3.15 builds are unsigned, so Windows SmartScreen may show a warning. Download the executable from this repository’s Releases page. RAMMap downloads separately from Microsoft on first launch.
 
 ### First run
 
@@ -35,6 +35,7 @@ Open [Releases](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/
 
 | Version | Highlights |
 | --- | --- |
+| **2.3.15** | Centred Settings switches, updated the release label and expanded CPU temperature and clock detection on laptops. |
 | **2.3.14** | Check for Switchboard updates in Settings or automatically at startup. |
 | **2.3.13** | Both builds fetch RAMMap from Microsoft when needed. Retry a failed download in Settings. |
 | **2.3.12** | System information has its own page. Removed the Admin tools and fixed Acrylic when restoring from the tray. |

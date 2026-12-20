@@ -129,7 +129,8 @@ const HardwareTiles = memo(function HardwareTiles(): JSX.Element {
             hardware?.cpu.temperatureC === null || hardware?.cpu.temperatureC === undefined
               ? 'CPU sensor unavailable'
               : [
-                  hardware.sources.includes('Switchboard sensors') ? 'Native sensor' : null,
+                  hardware.sources.includes('CPU temperature via WMI') ? 'Windows sensor' :
+                    hardware.sources.includes('Switchboard sensors') ? 'Native sensor' : null,
                   hardware.cpu.currentClockMhz ? formatClockSpeed(hardware.cpu.currentClockMhz) : null,
                   hardware.cpu.loadPercent === null ? null : `${hardware.cpu.loadPercent}% load`
                 ].filter(Boolean).join(' \u00b7 ')

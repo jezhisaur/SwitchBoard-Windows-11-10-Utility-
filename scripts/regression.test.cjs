@@ -748,3 +748,52 @@ test('update prompts gate downloads and installation, portable builds never laun
   await checkAppUpdate(win)
   assert.deepEqual(actions, ['12', 'check-update', 'show'])
 })
+
+test('CPU telemetry fills gaps without overriding live readings or reporting bogus values', () => {
+  const { combineCpu } = require('../src/main/hardware.ts')
+  const windows = { cpuName: 'Intel', cpuClockMhz: 3800, cpuTempC: 65, cpuMaxMhz: 4200, cpuLoad: 10 }
+  const sample = { cpuName: 'Processor', cpuClockMhz: null, cpuTempC: 59, cpuLoad: 0 }
+  assert.deepEqual(combineCpu(sample, windows), {
+    name: 'Intel', currentClockMhz: 3800, temperatureC: 59, maxClockMhz: 4200, loadPercent: 0
+  })
+  assert.equal(combineCpu({ ...sample, cpuTempC: 255 }, windows).temperatureC, 65)
+  assert.equal(combineCpu(null, { ...windows, cpuTempC: 0 }).temperatureC, null)
+  assert.equal(combineCpu({ ...sample, cpuClockMhz: Infinity }, null).currentClockMhz, null)
+})
+
+test('CPU sensor selection supports hybrid cores, effective clocks, package and die readings', { skip: process.platform !== 'win32' }, async () => {
+  const { execFileSync } = require('node:child_process')
+  const compiler = join(process.env.SystemRoot, 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe')
+  const file = path('cpu-test.cs')
+  const exe = path('cpu-test.exe')
+  await io.writeFile(file, `
+    using System;
+    class Check {
+      static void Main() {
+        var r = new CpuReadings();
+        r.AddClock("Bus Speed", 100);
+        r.AddClock("Uncore", 4100);
+        r.AddClock("Core #1", float.NaN);
+        r.AddTemperature("Core #1 Distance to TjMax", 37);
+        r.AddTemperature("CPU Package", 0);
+        if (r.Temperature != null || r.Clock != null) throw new Exception("invalid sensors");
+        r.AddClock("P-Core #1 Effective", 1234);
+        if (r.Clock != 1234) throw new Exception("effective");
+        r.AddClock("P-Core #1", 4700);
+        r.AddClock("E-Core #9", 3300);
+        if (r.Clock != 4000) throw new Exception("hybrid cores");
+        r.AddClock("CPU Cores (Average)", 4400);
+        if (r.Clock != 4400) throw new Exception("average");
+        r.AddTemperature("P-Core #1", 57);
+        r.AddTemperature("E-Core #9", 49);
+        if (r.Temperature != 57) throw new Exception("per core");
+        r.AddTemperature("CPU Package", 66);
+        if (r.Temperature != 66) throw new Exception("package");
+        var amd = new CpuReadings();
+        amd.AddTemperature("CPU (Tctl/Tdie)", 61);
+        if (amd.Temperature != 61) throw new Exception("AMD");
+      }
+    }`)
+  execFileSync(compiler, ['/nologo', '/out:' + exe, resolve('tools/sensors/CpuReadings.cs'), file], { windowsHide: true })
+  execFileSync(exe, { windowsHide: true })
+})

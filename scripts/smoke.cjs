@@ -59,8 +59,23 @@ app.on('browser-window-created', (_, window) => {
               if (typeof window.api.checkAppUpdate !== 'function' || typeof window.api.cancelAppUpdate !== 'function') throw Error('Missing updater API')
               const toggle = document.querySelector('[aria-label="Check automatically at startup"]')
               if (!toggle || toggle.getAttribute('aria-checked') !== 'true') throw Error('Missing startup check')
+              if (!document.body.innerText.includes('Stable Release')) throw Error('Missing release label')
+              const checkSwitches = async () => {
+                await new Promise(resolve => setTimeout(resolve, 300))
+                const switches = document.querySelectorAll('.switch-root')
+                if (switches.length !== 3) throw Error('Expected three settings switches')
+                for (const control of switches) {
+                  const track = control.getBoundingClientRect()
+                  const thumb = control.querySelector('.switch-thumb').getBoundingClientRect()
+                  const x = control.dataset.state === 'checked' ? track.right - thumb.right : thumb.left - track.left
+                  const y = thumb.top - track.top
+                  if (Math.abs(y - (track.bottom - thumb.bottom)) > 0.6 || Math.abs(x - y) > 0.6)
+                    throw Error('Switch misaligned: ' + control.getAttribute('aria-label') + ' ' + [x,y])
+                }
+              }
+              await checkSwitches()
               toggle.click()
-              await new Promise(resolve => setTimeout(resolve, 150))
+              await checkSwitches()
               if ((await window.api.getSettings()).autoCheckUpdates !== false) throw Error('Update preference not saved')
             }
             if (label === 'System information') {

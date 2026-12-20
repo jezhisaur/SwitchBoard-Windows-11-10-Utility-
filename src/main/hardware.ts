@@ -47,7 +47,10 @@ let signalSample: (() => void) | undefined
 let activeQuery: AbortController | null = null
 let telemetryInFlight: Promise<HardwareTelemetry> | null = null
 
-const CPU_SCRIPT = `
+let cpuCache: { at: number; raw: CpuRaw | null } | null = null
+let cpuProbe: AbortController | null = null
+
+const CPU_SCRIPT = String.raw`
 $ErrorActionPreference = 'SilentlyContinue'
 $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
 $perf = Get-CimInstance Win32_PerfFormattedData_Counters_ProcessorInformation |
@@ -55,12 +58,34 @@ $perf = Get-CimInstance Win32_PerfFormattedData_Counters_ProcessorInformation |
 $performance = if ($perf) { [double]$perf.PercentProcessorPerformance } else { 0 }
 $current = if ($cpu.MaxClockSpeed -and $performance -gt 0) {
   [math]::Round([double]$cpu.MaxClockSpeed * $performance / 100)
+} elseif ($perf.ProcessorFrequency -gt 0) {
+  [int]$perf.ProcessorFrequency
 } else {
   [int]$cpu.CurrentClockSpeed
 }
+$temperature = $null
+$lenovo = Get-CimInstance -Namespace root\wmi -ClassName LENOVO_GAMEZONE_DATA | Select-Object -First 1
+if ($lenovo) {
+  $cpuTemp = (Invoke-CimMethod -InputObject $lenovo -MethodName GetCPUTemp).Data
+  if ($cpuTemp -gt 0 -and $cpuTemp -le 125) { $temperature = [double]$cpuTemp }
+}
+# Only trust readings identified as processor sensors. Generic ACPI zones can be chassis temperatures.
+$zone = Get-CimInstance -Namespace root\wmi -ClassName MSAcpi_ThermalZoneTemperature |
+  Where-Object { $_.InstanceName -match '(?i)(^|[^a-z])(?:CPU|PROC)[0-9_]*(?:$|[^a-z])' -and
+    $_.CurrentTemperature -gt 2732 -and $_.CurrentTemperature -le 3981 } | Select-Object -First 1
+if (!$temperature -and $zone) { $temperature = [math]::Round($zone.CurrentTemperature / 10.0 - 273.15, 1) }
+if (!$temperature) {
+  foreach ($provider in 'root\LibreHardwareMonitor','root\OpenHardwareMonitor') {
+    $sensor = Get-CimInstance -Namespace $provider -ClassName Sensor -Filter "SensorType='Temperature'" |
+      Where-Object { $_.Parent -match '/(?:intelcpu|amdcpu|cpu)/' -and $_.Name -match 'Package|Tctl|Tdie|Core #' -and
+        $_.Name -notmatch 'Distance|Limit|Offset' -and $_.Value -gt 0 -and $_.Value -le 125 } |
+      Sort-Object Value -Descending | Select-Object -First 1
+    if ($sensor) { $temperature = [double]$sensor.Value; break }
+  }
+}
 [pscustomobject]@{
   cpuName = ([string]$cpu.Name).Trim()
-  cpuTempC = $null
+  cpuTempC = $temperature
   cpuClockMhz = $current
   cpuMaxMhz = [int]$cpu.MaxClockSpeed
   cpuLoad = if ($null -ne $cpu.LoadPercentage) { [int]$cpu.LoadPercentage } else { $null }
@@ -179,6 +204,9 @@ export function stopHardwareMonitor(): void {
   activeQuery = null
   telemetryInFlight = null
   fallbackCache = null
+  cpuProbe?.abort()
+  cpuProbe = null
+  cpuCache = null
   nvidiaCache = null
   if (idleWatchdog) {
     clearInterval(idleWatchdog)
@@ -309,6 +337,39 @@ function pausedTelemetry(): HardwareTelemetry {
   )
 }
 
+export function combineCpu(sample: Pick<SensorPayload, 'cpuName' | 'cpuTempC' | 'cpuClockMhz' | 'cpuLoad'> | null, raw: CpuRaw | null) {
+  const valid = (v: number | null | undefined, limit: number) =>
+    typeof v === 'number' && v > 0 && v <= limit ? v : null
+  return {
+    name: sample?.cpuName && sample.cpuName !== 'Processor' ? sample.cpuName : raw?.cpuName || 'Processor',
+    temperatureC: valid(sample?.cpuTempC, 125) ?? valid(raw?.cpuTempC, 125),
+    currentClockMhz: valid(sample?.cpuClockMhz, 12000) ?? valid(raw?.cpuClockMhz, 12000),
+    maxClockMhz: valid(raw?.cpuMaxMhz, 12000),
+    loadPercent: sample?.cpuLoad ?? raw?.cpuLoad ?? null
+  }
+}
+
+// Keep the live GPU and CPU stream responsive during a slower fallback query.
+function supplementCpu(sample: SensorPayload): CpuRaw | null {
+  const cpu = combineCpu(sample, null)
+  if (cpu.temperatureC && cpu.currentClockMhz && cpu.name !== 'Processor' && cpu.loadPercent !== null) return null
+  const age = cpuCache ? Date.now() - cpuCache.at : Infinity
+  const raw = cpuCache?.raw
+  const hasReading = raw && ((!cpu.temperatureC && raw.cpuTempC) || (!cpu.currentClockMhz && raw.cpuClockMhz) ||
+    (cpu.loadPercent === null && raw.cpuLoad !== null))
+  if (!cpuProbe && age >= (hasReading ? 5000 : 60000)) {
+    const probe = new AbortController()
+    cpuProbe = probe
+    void runPowerShellJson<CpuRaw>(CPU_SCRIPT, 10000, probe.signal).catch(() => null).then(result => {
+      if (cpuProbe !== probe) return
+      cpuCache = { at: Date.now(), raw: result }
+      cpuProbe = null
+    })
+  }
+  if (age < 10000) return raw ?? null
+  return raw?.cpuName ? { ...raw, cpuClockMhz: null, cpuTempC: null, cpuLoad: null } : null
+}
+
 async function fallbackTelemetry(signal: AbortSignal): Promise<HardwareTelemetry> {
   if (fallbackCache && Date.now() - fallbackCache.at < 5000) {
     lastTelemetry = fallbackCache.value
@@ -321,13 +382,7 @@ async function fallbackTelemetry(signal: AbortSignal): Promise<HardwareTelemetry
     supplementalNvidia(adapters, signal)
   ])
   const value: HardwareTelemetry = {
-    cpu: {
-      name: raw?.cpuName ?? 'Processor',
-      temperatureC: raw?.cpuTempC ?? null,
-      currentClockMhz: positive(raw?.cpuClockMhz),
-      maxClockMhz: raw?.cpuMaxMhz ?? null,
-      loadPercent: raw?.cpuLoad ?? null
-    },
+    cpu: combineCpu(null, raw),
     gpus: withAdapters(nvidia, adapters),
     capturedAt: Date.now(),
     sources: [...(raw ? ['Windows CIM'] : []), ...(nvidia.length ? ['nvidia-smi'] : [])],
@@ -371,14 +426,11 @@ async function collectTelemetry(signal: AbortSignal): Promise<HardwareTelemetry>
     const sources = ['Switchboard sensors']
     if (sample.nativeNvidia && sample.gpus.length > 0) sources.push('NVML')
     if (nvidia.length) sources.push('nvidia-smi')
+    const extra = supplementCpu(sample)
+    if (extra) sources.push('Windows CIM')
+    if (!sample.cpuTempC && extra?.cpuTempC) sources.push('CPU temperature via WMI')
     const value: HardwareTelemetry = {
-      cpu: {
-        name: sample.cpuName,
-        temperatureC: sample.cpuTempC,
-        currentClockMhz: sample.cpuClockMhz,
-        maxClockMhz: null,
-        loadPercent: sample.cpuLoad
-      },
+      cpu: combineCpu(sample, extra),
       gpus: withAdapters(mergeGpus(sample.gpus, nvidia), adapters),
       capturedAt: at,
       sources

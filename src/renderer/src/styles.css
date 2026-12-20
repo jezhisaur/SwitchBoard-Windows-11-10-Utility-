@@ -349,7 +349,10 @@ button {
 }
 
 .switch-root {
-  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   width: 36px;
   height: 20px;
   flex: none;
@@ -370,14 +373,14 @@ button {
   height: 14px;
   border-radius: 999px;
   background: #fff;
-  transform: translateX(3px) translateY(2px);
+  transform: translateX(-8px);
   transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
   will-change: transform;
 }
 
 .switch-root[data-state='checked'] .switch-thumb {
-  transform: translateX(17px) translateY(2px);
+  transform: translateX(8px);
 }
 
 button:focus-visible,
