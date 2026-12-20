@@ -11,6 +11,7 @@ const defaults: Settings = {
   refreshMs: 2000,
   scanBudgetMs: 25000,
   dryRun: false,
+  autoCheckUpdates: true,
   hardwareAcceleration: false,
   eulaAccepted: false,
   rammapSkippedVersion: '',
@@ -64,6 +65,7 @@ export function getSettings(): Settings {
   const merged = { ...defaults, ...raw }
   if (typeof merged.rammapPath !== 'string') merged.rammapPath = ''
   if (typeof merged.rammapSkippedVersion !== 'string') merged.rammapSkippedVersion = ''
+  merged.autoCheckUpdates = merged.autoCheckUpdates !== false
   merged.hardwareAcceleration = merged.hardwareAcceleration === true
   merged.dryRun = merged.dryRun === true
   merged.eulaAccepted = merged.eulaAccepted === true

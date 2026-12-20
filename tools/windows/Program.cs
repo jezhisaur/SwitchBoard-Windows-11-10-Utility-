@@ -1,4 +1,7 @@
 using System;
+using System.Diagnostics;
+using System.IO;
+using System.Security.Cryptography;
 using System.Management;
 using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
@@ -34,10 +37,35 @@ internal static class Program
         } finally { PdhCloseQuery(query); }
     }
 
+    // Keep the verified executable locked against replacement through setup launch.
+    static int CheckUpdate(string[] args)
+    {
+        string file = args[1], version = args[2];
+        bool install = args[0] == "start-update";
+        string name = Path.GetFileName(file);
+        if (name != "Switchboard-Setup-" + version + ".exe" &&
+            (install || name != "Switchboard-" + version + "-portable.exe")) return 1;
+        using (var stream = File.Open(file, FileMode.Open, FileAccess.Read, FileShare.Read))
+        using (var sha = SHA256.Create()) {
+            var digest = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
+            if ("sha256:" + digest != args[3] || FileVersionInfo.GetVersionInfo(file).ProductVersion != version) return 1;
+            if (install) {
+                var info = new ProcessStartInfo(file, "--updated") {
+                    UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(file)
+                };
+                using (var setup = Process.Start(info)) {
+                    if (setup == null) return 1;
+                }
+            }
+            return 0;
+        }
+    }
+
     static int Main(string[] args)
     {
         try {
             Console.OutputEncoding = new UTF8Encoding(false);
+            if (args[0] == "check-update" || args[0] == "start-update") return CheckUpdate(args);
             if (args[0] == "memory") return Memory(args);
             if (args[0] == "corners") {
                 var window = new IntPtr(long.Parse(args[1]));

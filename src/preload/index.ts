@@ -71,6 +71,13 @@ const api = {
   provisionManagedRamMap: (): Promise<RamMapProvisionResult> =>
     ipcRenderer.invoke('rammap:provision'),
 
+  checkAppUpdate: (): Promise<string> => ipcRenderer.invoke('app:check-update'),
+  cancelAppUpdate: (): Promise<void> => ipcRenderer.invoke('app:cancel-update'),
+  onUpdateProgress: (callback: (percent: number) => void): (() => void) => {
+    const listener = (_event: IpcRendererEvent, percent: number): void => callback(percent)
+    ipcRenderer.on('app:update-progress', listener)
+    return () => ipcRenderer.removeListener('app:update-progress', listener)
+  },
   checkRamMapUpdate: (force?: boolean): Promise<RamMapUpdateInfo> =>
     ipcRenderer.invoke('rammap:check-update', force),
 

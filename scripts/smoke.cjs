@@ -54,6 +54,15 @@ app.on('browser-window-created', (_, window) => {
               observer.observe(document.body, { subtree: true, childList: true, characterData: true })
             })
             if (label !== 'Overview') times.push(Math.round(performance.now() - start))
+            if (label === 'Settings') {
+              if (!document.body.innerText.includes('Switchboard updates')) throw Error('Missing app update controls')
+              if (typeof window.api.checkAppUpdate !== 'function' || typeof window.api.cancelAppUpdate !== 'function') throw Error('Missing updater API')
+              const toggle = document.querySelector('[aria-label="Check automatically at startup"]')
+              if (!toggle || toggle.getAttribute('aria-checked') !== 'true') throw Error('Missing startup check')
+              toggle.click()
+              await new Promise(resolve => setTimeout(resolve, 150))
+              if ((await window.api.getSettings()).autoCheckUpdates !== false) throw Error('Update preference not saved')
+            }
             if (label === 'System information') {
               const scan = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Scan system')
               if (!scan || document.querySelector('input[type=password]') ||

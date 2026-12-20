@@ -1,3 +1,4 @@
+import { checkAppUpdate, cancelAppUpdate } from './appUpdates'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import type { IpcMainInvokeEvent, OpenDialogOptions } from 'electron'
 import { getLastSnapshot, restartMemoryMonitor, updateRefreshInterval } from './memory'
@@ -85,6 +86,7 @@ const SETTINGS_PATCH_KEYS = new Set([
   'refreshMs',
   'scanBudgetMs',
   'dryRun',
+  'autoCheckUpdates',
   'hardwareAcceleration',
   'eulaAccepted',
   'rammapSkippedVersion',
@@ -104,6 +106,7 @@ function settingsPatch(value: unknown): Partial<Settings> {
   if (typeof input.rammapPath === 'string') patch.rammapPath = input.rammapPath
   if (typeof input.refreshMs === 'number') patch.refreshMs = input.refreshMs
   if (typeof input.scanBudgetMs === 'number') patch.scanBudgetMs = input.scanBudgetMs
+  if (typeof input.autoCheckUpdates === 'boolean') patch.autoCheckUpdates = input.autoCheckUpdates
   if (typeof input.hardwareAcceleration === 'boolean') patch.hardwareAcceleration = input.hardwareAcceleration
   if (typeof input.dryRun === 'boolean') patch.dryRun = input.dryRun
   if (typeof input.eulaAccepted === 'boolean') patch.eulaAccepted = input.eulaAccepted
@@ -182,6 +185,8 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
     if (win) processMenu(win, pid, identity)
   })
 
+  handle('app:check-update', () => checkAppUpdate(getWindow()))
+  handle('app:cancel-update', () => cancelAppUpdate())
   handle('rammap:status', () => getRamMapStatus())
 
   handle('rammap:provision', () => provisionManagedRamMap())

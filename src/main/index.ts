@@ -1,3 +1,4 @@
+import { scheduleAppUpdate, cancelAppUpdate } from './appUpdates'
 import { stopProcesses } from './processes'
 import { windowSize } from './windows'
 import { app, BrowserWindow, dialog, session, screen, Menu, Tray, nativeImage } from 'electron'
@@ -325,6 +326,7 @@ if (restoreStartup) {
       installSecurityPolicy()
       registerIpc(getWindow)
       createWindow()
+      scheduleAppUpdate(getWindow)
       void cleanupRamMapUpdateTemp()
 
       app.on('activate', () => {
@@ -333,6 +335,7 @@ if (restoreStartup) {
     })
 
     app.on('before-quit', () => {
+      cancelAppUpdate()
       removeTray()
       pauseMonitoring()
     })

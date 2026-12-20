@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import * as SwitchPrimitive from '@radix-ui/react-switch'
 import {
@@ -113,6 +113,22 @@ export function SettingsPage({
   onVerify: () => Promise<void>
   onCheckUpdate: () => Promise<void>
 }): JSX.Element {
+  const [percent, setPercent] = useState(-1)
+  useEffect(() => window.api.onUpdateProgress(setPercent), [])
+  const [checkingApp, setCheckingApp] = useState(false)
+  const [updateStatus, setUpdateStatus] = useState('')
+  const checkApp = async (): Promise<void> => {
+    setCheckingApp(true)
+    setUpdateStatus('Checking GitHub for a new release…')
+    try {
+      setUpdateStatus(await window.api.checkAppUpdate())
+    } catch {
+      setUpdateStatus('Unable to check for updates. Please try again.')
+    } finally {
+      setCheckingApp(false)
+    }
+  }
+
   const [browsing, setBrowsing] = useState(false)
   const [verifying, setVerifying] = useState(false)
   const [checkingUpdates, setCheckingUpdates] = useState(false)
@@ -400,6 +416,39 @@ export function SettingsPage({
             >
               <SwitchPrimitive.Thumb className="switch-thumb" />
             </SwitchPrimitive.Root>
+          </div>
+        </SettingsCard>
+
+        <SettingsCard
+          icon={Download}
+          title="Switchboard updates"
+          description="Check GitHub Releases for a newer version of Switchboard."
+        >
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-[12px] font-medium text-ink">Check automatically at startup</p>
+            <SwitchPrimitive.Root
+              checked={settings.autoCheckUpdates}
+              onCheckedChange={(checked) => void onSave({ autoCheckUpdates: checked })}
+              className="switch-root"
+              aria-label="Check automatically at startup"
+            >
+              <SwitchPrimitive.Thumb className="switch-thumb" />
+            </SwitchPrimitive.Root>
+          </div>
+          <div className="mt-3 flex items-center gap-3">
+            {percent >= 0 ? (
+              <Button variant="secondary" size="sm" onClick={() => void window.api.cancelAppUpdate()}>
+                Cancel download
+              </Button>
+            ) : (
+              <Button variant="secondary" size="sm" onClick={() => void checkApp()} loading={checkingApp}>
+                <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} />
+                Check for updates
+              </Button>
+            )}
+            <span role="status" className="text-[11px] text-muted">
+              {percent >= 0 ? (percent === 99 ? 'Verifying download…' : 'Downloading… ' + percent + '%') : updateStatus || 'Switchboard asks before downloading an update.'}
+            </span>
           </div>
         </SettingsCard>
 

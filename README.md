@@ -12,17 +12,17 @@ See which processes are using the most memory, check CPU and GPU readings, revie
 
 ## Download and install
 
-Switchboard **v2.3.13** targets **Windows 10 22H2 and Windows 11 on x64** desktops and laptops. Both builds require administrator approval.
+Switchboard **v2.3.14** targets **Windows 10 22H2 and Windows 11 on x64** desktops and laptops. Both builds require administrator approval.
 
-Open [Releases](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases), find v2.3.13 and expand **Assets**.
+Open [Releases](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases), find v2.3.14 and expand **Assets**.
 
 | Download | Choose this if… |
 | --- | --- |
-| `Switchboard-Setup-2.3.13.exe` | You want the installer, Start menu entry and desktop shortcut. |
-| `Switchboard-2.3.13-portable.exe` | You want to run Switchboard without installing it. Settings and history still use your Windows profile. |
+| `Switchboard-Setup-2.3.14.exe` | You want the installer, Start menu entry and desktop shortcut. |
+| `Switchboard-2.3.14-portable.exe` | You want to run Switchboard without installing it. Settings and history still use your Windows profile. |
 
 > [!IMPORTANT]
-> The v2.3.13 builds are unsigned, so Windows SmartScreen may show a warning. Download the executable from this repository’s Releases page. RAMMap downloads separately from Microsoft on first launch.
+> The v2.3.14 builds are unsigned, so Windows SmartScreen may show a warning. Download the executable from this repository’s Releases page. RAMMap downloads separately from Microsoft on first launch.
 
 ### First run
 
@@ -35,6 +35,7 @@ Open [Releases](https://github.com/jezhisaur/SwitchBoard-Windows-11-10-Utility-/
 
 | Version | Highlights |
 | --- | --- |
+| **2.3.14** | Check for Switchboard updates in Settings or automatically at startup. |
 | **2.3.13** | Both builds fetch RAMMap from Microsoft when needed. Retry a failed download in Settings. |
 | **2.3.12** | System information has its own page. Removed the Admin tools and fixed Acrylic when restoring from the tray. |
 | **2.3.11** | Lower memory use, faster navigation and file scans, plus a hardware acceleration setting. |
@@ -107,6 +108,15 @@ These measurements compare **v2.3.10 and v2.3.11** on one Windows 11 development
 Desktop figures are rounded averages of two runs, except navigation, which measures the median time from a sidebar click to the new page heading. Background scans may still be running at that point. Memory totals cover Electron processes and exclude external helpers. File tests used 1,200 files per folder and report the median of three timed runs after warm-up.
 
 In the same short tests, Electron CPU usage fell on Overview, rose slightly on Processes and stayed about the same in the tray. The [benchmark scripts](#repeat-the-benchmarks) let you check your own PC.
+
+## Switchboard updates
+
+Starting with v2.3.14, Switchboard checks the latest stable GitHub release once after startup while the window is visible. Turn this off or check manually in **Settings → Switchboard updates**. Earlier versions need one manual upgrade.
+
+Switchboard asks before downloading to a new folder in Downloads. It checks the file size, SHA-256 checksum supplied by GitHub and Windows product version. These checks rely on the GitHub account and release remaining secure. The builds are unsigned.
+
+- **Installed** — Finish any running tasks, then choose **Close and install** to launch Setup. Keep your existing installation location. Choose **Later** to keep the installer for another time.
+- **Portable** — Close the old copy and open the downloaded executable. The original file stays in place.
 
 ## RAMMap and updates
 
@@ -185,7 +195,7 @@ See [third-party notices](resources/sensors/THIRD-PARTY-NOTICES.txt) for library
 
 ### Package and sign
 
-Run `npm run dist` to create the NSIS installer and portable executable in `dist/`. Attach the two executables to a GitHub release. Generated builds stay out of source control.
+Run `npm run dist` to create the NSIS installer and portable executable in `dist/`. Attach both executables without renaming them and mark the stable GitHub release as latest. Generated builds stay out of source control.
 
 For signed builds, provide a trusted Authenticode certificate through electron-builder’s `CSC_LINK` and `CSC_KEY_PASSWORD` environment variables. Keep the certificate and password out of the repository. For example, with the password already supplied by your build environment, run the following in PowerShell.
 

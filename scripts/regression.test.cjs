@@ -14,6 +14,10 @@ after(() => io.rm(root, { recursive: true, force: true }))
 // Load the actual main-process modules with isolated Electron paths and no live window.
 registerHooks({
   resolve(name, context, next) {
+    if (name === './windowsHelper' && context.parentURL?.endsWith('/appUpdates.ts')) {
+      const stub = 'export const windowsQuery = (...args) => globalThis.testUpdateHelper(...args)'
+      return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent(stub) }
+    }
     if (name === './adapters' && context.parentURL?.endsWith('/shadercache.ts')) {
       const stub = 'export const getAdapters = async () => globalThis.testAdapters'
       return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent(stub) }
@@ -651,4 +655,96 @@ test('concurrent startup readers share enumeration and a refresh invalidates old
   assert.equal(calls,2)
   assert.ok(fresh.entries.some(row => row.id === 'test-2'))
   assert.deepEqual(await startup.listStartup(), fresh)
+})
+
+const releases = require('../src/main/release.ts')
+const payload = Buffer.from('sample release')
+const digest = 'sha256:' + require('node:crypto').createHash('sha256').update(payload).digest('hex')
+const setupAsset = { name: 'Switchboard-Setup-2.4.10.exe', id: 11, size: payload.length, digest }
+const portableAsset = { ...setupAsset, id: 12, name: 'Switchboard-2.4.10-portable.exe' }
+const latest = { draft: false, prerelease: false, assets: [setupAsset, portableAsset] }
+
+test('updates select the correct build by numeric version and refuse ambiguous or unchecked assets', () => {
+  for (const portable of [true, false]) {
+    assert.equal(releases.selectBuild(latest, '2.4.9', portable).id, portable ? 12 : 11)
+    assert.equal(releases.selectBuild(latest, '2.4.10', portable), null)
+    assert.equal(releases.selectBuild(latest, '2.5.0', portable), null)
+  }
+  for (const patch of [{ draft: true }, { prerelease: true }, { assets: [portableAsset] },
+    { assets: [setupAsset, setupAsset] }, { assets: [{ ...setupAsset, digest: null }] },
+    { assets: [{ ...setupAsset, size: 300000000 }] }, { assets: [{ ...setupAsset, name: '../' + setupAsset.name }] }]) {
+    assert.throws(() => releases.selectBuild({ ...latest, ...patch }, '2.3.13', false))
+  }
+})
+
+test('update downloads reject untrusted redirects, truncation, corruption and cancellation', async t => {
+  const file = path('test.part')
+  let response
+  t.mock.method(globalThis, 'fetch', async () => response)
+  for (const item of [Response.redirect('https://example.org/test'), Response.redirect('http://api.github.com'),
+      new Response('short'), new Response(Buffer.alloc(payload.length)), new Response(Buffer.alloc(payload.length + 1))]) {
+    response = item
+    await assert.rejects(releases.downloadBuild(setupAsset, file, new AbortController().signal, () => {}))
+    assert.equal(fs.existsSync(file), false)
+  }
+  response = new Response(payload)
+  const controller = new AbortController()
+  await assert.rejects(releases.downloadBuild(setupAsset, file, controller.signal, () => controller.abort()))
+  assert.equal(fs.existsSync(file), false)
+})
+
+test('update prompts gate downloads and installation, portable builds never launch setup', async t => {
+  const { dialog, shell: explorer } = await import('electron')
+  const { checkAppUpdate } = require('../src/main/appUpdates.ts')
+  const original = process.env.PORTABLE_EXECUTABLE_FILE
+  const actions = []
+  const win = { isDestroyed: () => false, isVisible: () => true, isMinimized: () => false,
+    setProgressBar() {}, webContents: { send() {} } }
+  app.getVersion = () => '2.3.13'
+  app.quit = () => actions.push('quit')
+  globalThis.testUpdateHelper = async args => {
+    assert.equal(args[3], digest)
+    assert.deepEqual(await io.readFile(args[1]), payload)
+    actions.push(args[0])
+  }
+  explorer.showItemInFolder = () => actions.push('show')
+  t.after(() => {
+    if (original === undefined) delete process.env.PORTABLE_EXECUTABLE_FILE
+    else process.env.PORTABLE_EXECUTABLE_FILE = original
+    delete app.getVersion
+    delete app.quit
+    delete globalThis.testUpdateHelper
+    delete explorer.showItemInFolder
+    delete dialog.showMessageBox
+    store.saveSettings({ autoCheckUpdates: true })
+  })
+  let choices
+  dialog.showMessageBox = async (_, options) => {
+    if (options.buttons) assert.equal(options.cancelId, 1)
+    return { response: choices.shift() }
+  }
+  t.mock.method(globalThis, 'fetch', async url => {
+    assert.equal(url.origin, 'https://api.github.com')
+    assert.ok(url.pathname.startsWith('/repos/jezhisaur/SwitchBoard-Windows-11-10-Utility-/releases/'))
+    if (url.pathname.endsWith('/latest')) return Response.json(latest)
+    actions.push(url.pathname.split('/').pop())
+    return new Response(payload)
+  })
+  delete process.env.PORTABLE_EXECUTABLE_FILE
+  store.saveSettings({ autoCheckUpdates: false })
+  assert.equal(store.getSettings().autoCheckUpdates, false)
+  assert.equal(await checkAppUpdate(win, true), 'Check dismissed.')
+  choices = [1]
+  assert.equal(await checkAppUpdate(win), 'Update postponed.')
+  assert.deepEqual(actions, [])
+  choices = [0, 1]
+  await checkAppUpdate(win)
+  assert.deepEqual(actions.splice(0), ['11', 'check-update'])
+  choices = [0, 0]
+  await checkAppUpdate(win)
+  assert.deepEqual(actions.splice(0), ['11', 'check-update', 'start-update', 'quit'])
+  process.env.PORTABLE_EXECUTABLE_FILE = 'portable.exe'
+  choices = [0]
+  await checkAppUpdate(win)
+  assert.deepEqual(actions, ['12', 'check-update', 'show'])
 })

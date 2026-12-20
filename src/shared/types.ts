@@ -67,6 +67,7 @@ export interface Settings {
   refreshMs: number
   scanBudgetMs?: number
   dryRun: boolean
+  autoCheckUpdates: boolean
   hardwareAcceleration: boolean
   eulaAccepted: boolean
   rammapSkippedVersion: string
@@ -508,6 +509,9 @@ export interface SwitchboardApi {
   getProcesses(): Promise<ProcessInfo[]>
   getRamMapStatus(): Promise<RamMapStatus>
   provisionManagedRamMap(): Promise<RamMapProvisionResult>
+  checkAppUpdate(): Promise<string>
+  cancelAppUpdate(): Promise<void>
+  onUpdateProgress(callback: (percent: number) => void): () => void
   checkRamMapUpdate(force?: boolean): Promise<RamMapUpdateInfo>
   installRamMapUpdate(version: string): Promise<RamMapProvisionResult>
   skipRamMapUpdate(version: string): Promise<Settings>
